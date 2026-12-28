@@ -4,6 +4,27 @@ Rolling journal of dev sessions — newest at top. Add an entry when wrapping
 up and commit it with the session's work; git history is the source of truth
 for "what changed", this is for "what's true now / what's next".
 
+## 2026-12-28 — UI polish + stats revamp + flavor dictionary
+
+**Shipped / changed**
+- Refreshed branding/UI: split/updated banner assets, blue accent borders, tighter spacing, updated today’s pop check card (green/yellow/red states, static icon, friendly messages), and small mobile/header/feed fixes.
+- Revamped Stats page with a 3-tab view: `highlights`, `ratings`, `calendar` (month nav shared for squad). Ratings now includes vibe averages, fizz trend (SVG), top flavors, flops, type winner, and squad comparison; highlights/calendar show mock preview when there’s no real data yet.
+- Added Global Pop Dictionary (`pop_flavors`) migration and switched pop logging to a searchable flavor picker (case-insensitive, must pick from list, can add a new flavor to the shared list). New logs save `flavor_id` + canonical `flavor`.
+
+**Verified**
+- `npm run lint` passed.
+- `npm run build` passed.
+
+**Durable notes / decisions**
+- Flavor names are normalized through `pop_flavors` (case-insensitive) to avoid duplicate stats.
+- Fizz trend is based on `hit` score (daily avg) over recent logged days; not flavor-specific.
+- Some stats views use mock preview when no real logs exist yet.
+
+**Open / next**
+- Confirm real-data wiring for ratings/calendar once enough logs exist (replace mock previews where appropriate).
+- Decide/define what `crispy`, `syrup`, and `hit` mean for consistent rating.
+- Decide whether to add a user-picked “when did you drink it?” time (currently uses log time).
+
 ## 2026-12-28 — MVP build (scaffold + core features)
 
 **Shipped / changed**
