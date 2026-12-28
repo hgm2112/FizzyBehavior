@@ -7,12 +7,18 @@ export type Profile = {
   avatar_url: string | null;
 };
 
+export type PopFlavor = {
+  id: string;
+  name: string;
+};
+
 export type PopLog = {
   id: string;
   user_id: string;
   squad_id: string | null;
   drank_at: string;
   flavor: string;
+  flavor_id: string | null;
   type: PopType;
   crispy: number;
   syrup: number;

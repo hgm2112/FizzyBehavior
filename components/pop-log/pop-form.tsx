@@ -1,8 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+
+type FlavorOption = {
+  id: string;
+  name: string;
+};
 
 export function PopForm({
   userId,
@@ -19,8 +24,136 @@ export function PopForm({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [flavors, setFlavors] = useState<FlavorOption[]>([]);
+  const [recentFlavors, setRecentFlavors] = useState<FlavorOption[]>([]);
+  const [flavorQuery, setFlavorQuery] = useState("");
+  const [selectedFlavor, setSelectedFlavor] = useState<FlavorOption | null>(null);
+  const [flavorOpen, setFlavorOpen] = useState(false);
+  const [addingFlavor, setAddingFlavor] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const flavorBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadFlavors() {
+      const supabase = createClient();
+
+      const [{ data: allFlavors }, { data: recentLogs }] = await Promise.all([
+        supabase.from("pop_flavors").select("id, name").order("name", { ascending: true }),
+        supabase
+          .from("pop_logs")
+          .select("flavor_id, flavor, drank_at")
+          .eq("user_id", userId)
+          .order("drank_at", { ascending: false })
+          .limit(20),
+      ]);
+
+      if (cancelled) return;
+
+      const all = (allFlavors ?? []) as FlavorOption[];
+      setFlavors(all);
+
+      const seen = new Set<string>();
+      const recents: FlavorOption[] = [];
+      for (const row of (recentLogs ?? []) as Array<{ flavor_id: string | null; flavor: string | null }>) {
+        const name = row.flavor?.trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const match = all.find((f) => f.name.toLowerCase() === key);
+        if (match) recents.push(match);
+        else if (row.flavor_id) recents.push({ id: row.flavor_id, name });
+        if (recents.length >= 5) break;
+      }
+      setRecentFlavors(recents);
+    }
+    loadFlavors();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    function onPointerDown(e: MouseEvent) {
+      if (!flavorBoxRef.current?.contains(e.target as Node)) {
+        setFlavorOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, []);
+
+  const filteredFlavors = useMemo(() => {
+    const q = flavorQuery.trim().toLowerCase();
+    const base = q ? flavors.filter((f) => f.name.toLowerCase().includes(q)) : flavors;
+
+    // When no query, show recents first then the rest.
+    if (!q) {
+      const recentIds = new Set(recentFlavors.map((f) => f.id));
+      const rest = base.filter((f) => !recentIds.has(f.id));
+      return [...recentFlavors, ...rest];
+    }
+    return base;
+  }, [flavors, flavorQuery, recentFlavors]);
+
+  const exactMatch = useMemo(() => {
+    const q = flavorQuery.trim().toLowerCase();
+    if (!q) return null;
+    return flavors.find((f) => f.name.toLowerCase() === q) ?? null;
+  }, [flavors, flavorQuery]);
+
+  const showAddNew =
+    flavorQuery.trim().length > 0 &&
+    !exactMatch &&
+    (!selectedFlavor || selectedFlavor.name.toLowerCase() !== flavorQuery.trim().toLowerCase());
+
+  async function handleAddFlavor() {
+    const name = flavorQuery.trim().replace(/\s+/g, " ");
+    if (!name) return;
+    setAddingFlavor(true);
+    setMessage(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("pop_flavors")
+        .insert({ name })
+        .select("id, name")
+        .single();
+
+      if (error) {
+        // Likely duplicate (case-insensitive). Re-fetch existing row.
+        const { data: existing } = await supabase
+          .from("pop_flavors")
+          .select("id, name")
+          .ilike("name", name)
+          .limit(1)
+          .maybeSingle();
+        if (existing) {
+          const found = existing as FlavorOption;
+          setFlavors((prev) => {
+            if (prev.some((f) => f.id === found.id)) return prev;
+            return [...prev, found].sort((a, b) => a.name.localeCompare(b.name));
+          });
+          setSelectedFlavor(found);
+          setFlavorQuery(found.name);
+          setFlavorOpen(false);
+          return;
+        }
+        setMessage({ ok: false, text: error.message });
+        return;
+      }
+
+      const created = data as FlavorOption;
+      setFlavors((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setSelectedFlavor(created);
+      setFlavorQuery(created.name);
+      setFlavorOpen(false);
+    } finally {
+      setAddingFlavor(false);
+    }
+  }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -52,7 +185,6 @@ export function PopForm({
     setPending(true);
     try {
       const form = new FormData(e.currentTarget);
-      const flavor = String(form.get("flavor") || "").trim();
       const type = String(form.get("type") || "").trim();
       const crispyVal = Number(form.get("crispy"));
       const syrupVal = Number(form.get("syrup"));
@@ -60,8 +192,8 @@ export function PopForm({
       const imageUrlRaw = String(form.get("image_url") || "").trim();
       const finalImageUrl = imageUrlRaw || null;
 
-      if (!flavor) {
-        setMessage({ ok: false, text: "Give your pop a flavor! 🥤" });
+      if (!selectedFlavor) {
+        setMessage({ ok: false, text: "Pick a flavor from the list (or add a new one). 🥤" });
         return;
       }
       if (!["Can", "Fountain", "Glass Bottle", "Plastic Bottle"].includes(type)) {
@@ -99,7 +231,8 @@ export function PopForm({
       const { error } = await supabase.from("pop_logs").insert({
         user_id: user.id,
         squad_id: membership?.squad_id ?? null,
-        flavor,
+        flavor: selectedFlavor.name,
+        flavor_id: selectedFlavor.id,
         type,
         crispy: crispyVal,
         syrup: syrupVal,
@@ -120,6 +253,14 @@ export function PopForm({
       setImageMode("none");
       setImageUrl("");
       setUploadError(null);
+      setSelectedFlavor(null);
+      setFlavorQuery("");
+      setFlavorOpen(false);
+      // Add used flavor to recents locally.
+      setRecentFlavors((prev) => {
+        const without = prev.filter((f) => f.id !== selectedFlavor.id);
+        return [selectedFlavor, ...without].slice(0, 5);
+      });
       if (fileRef.current) fileRef.current.value = "";
       setMessage({ ok: true, text: "Pop logged! 🫧" });
       router.refresh();
@@ -144,15 +285,86 @@ export function PopForm({
       </div>
 
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          flavor
-          <input
-            name="flavor"
-            required
-            placeholder="e.g. Diet Coke, Dr Pepper..."
-            className="rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
-          />
-        </label>
+        <div className="flex flex-col gap-1 text-sm font-semibold" ref={flavorBoxRef}>
+          <span>flavor</span>
+          <div className="relative">
+            <input
+              value={flavorQuery}
+              onChange={(e) => {
+                setFlavorQuery(e.target.value);
+                setSelectedFlavor(null);
+                setFlavorOpen(true);
+              }}
+              onFocus={() => setFlavorOpen(true)}
+              placeholder="search a pop flavor..."
+              className="w-full rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
+              autoComplete="off"
+            />
+            {selectedFlavor && (
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-mint-dark">
+                selected ✓
+              </span>
+            )}
+
+            {flavorOpen && (
+              <div className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-2xl border border-card-border bg-white p-2 shadow-lg">
+                {flavorQuery.trim() === "" && recentFlavors.length > 0 && (
+                  <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+                    your recent pops
+                  </p>
+                )}
+                {filteredFlavors.length === 0 && !showAddNew && (
+                  <p className="px-3 py-2 text-sm text-muted">no flavors found.</p>
+                )}
+                {filteredFlavors.map((flavor, index) => {
+                  const showRecentDivider =
+                    flavorQuery.trim() === "" &&
+                    recentFlavors.length > 0 &&
+                    index === recentFlavors.length &&
+                    filteredFlavors.length > recentFlavors.length;
+                  return (
+                    <div key={flavor.id}>
+                      {showRecentDivider && (
+                        <p className="mt-1 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+                          all pops
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setSelectedFlavor(flavor);
+                          setFlavorQuery(flavor.name);
+                          setFlavorOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition hover:bg-pink-soft/60 ${
+                          selectedFlavor?.id === flavor.id ? "bg-pink-soft/60 font-bold text-pink-dark" : "text-foreground"
+                        }`}
+                      >
+                        <span>{flavor.name.toLowerCase()}</span>
+                        {recentFlavors.some((r) => r.id === flavor.id) && flavorQuery.trim() === "" && (
+                          <span className="text-[11px] font-semibold text-muted">recent</span>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+                {showAddNew && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={handleAddFlavor}
+                    disabled={addingFlavor}
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl border border-dashed border-card-border px-3 py-2 text-left text-sm font-semibold text-pink-dark hover:bg-pink-soft/50 disabled:opacity-60"
+                  >
+                    {addingFlavor ? "adding..." : `add "${flavorQuery.trim()}" to the pop library?`}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          <p className="text-xs font-normal text-muted">pick from the list so stats stay clean.</p>
+        </div>
 
         <label className="flex flex-col gap-1 text-sm font-semibold">
           type
@@ -215,8 +427,6 @@ export function PopForm({
 
           {imageMode === "url" && (
             <input
-              type="url"
-              value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="https://..."
               className="rounded-2xl border border-card-border bg-background px-4 py-3 text-sm outline-none focus:border-pink"
