@@ -332,7 +332,7 @@ export function StatsView({
               type="button"
               onClick={() => setTab(t.id)}
               className={`min-h-[44px] rounded-full px-3 py-3 text-sm font-bold lowercase transition ${
-                active ? "bg-pink-soft text-pink-dark" : "bg-transparent font-normal text-gray-400"
+                active ? "bg-pink/35 text-pink-dark" : "bg-transparent font-normal text-gray-400"
               }`}
             >
               {t.label}
