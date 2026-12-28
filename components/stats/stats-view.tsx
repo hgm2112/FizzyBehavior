@@ -39,6 +39,31 @@ function PersonHighlights({
   isMe: boolean;
 }) {
   const stats = computeStats(logs);
+  const useMock = stats.totalPops === 0;
+
+  const mock = isMe
+    ? {
+        totalPops: 24,
+        streak: "5 days",
+        streakSub: "days in a row with a pop",
+        favorite: "coke zero",
+        favoriteSub: "your #1 pick",
+        topDay: "friday",
+        topDaySub: "fri (6) · sat (5) · sun (4)",
+        topTime: "2:00 pm",
+        topTimeSub: "2 pm (7) · 8 pm (5) · 12 pm (4)",
+      }
+    : {
+        totalPops: 18,
+        streak: "3 days",
+        streakSub: "days in a row with a pop",
+        favorite: "sprite zero",
+        favoriteSub: "your #1 pick",
+        topDay: "saturday",
+        topDaySub: "sat (5) · fri (4) · wed (3)",
+        topTime: "7:00 pm",
+        topTimeSub: "7 pm (5) · 1 pm (4) · 9 pm (3)",
+      };
 
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
@@ -51,7 +76,9 @@ function PersonHighlights({
             {profile.display_name}
             {isMe && <span className="ml-2 text-sm font-semibold text-muted">(you)</span>}
           </h2>
-          <p className="text-xs text-muted">{stats.totalPops} pops logged total</p>
+          <p className="text-xs text-muted">
+            {useMock ? `${mock.totalPops} pops logged total (mock preview)` : `${stats.totalPops} pops logged total`}
+          </p>
         </div>
       </div>
 
@@ -59,33 +86,37 @@ function PersonHighlights({
         <StatCard
           emoji="🔥"
           label="streak"
-          value={stats.streak > 0 ? `${stats.streak} day${stats.streak === 1 ? "" : "s"}` : "no streak yet"}
-          sub="days in a row with a pop"
+          value={useMock ? mock.streak : (stats.streak > 0 ? `${stats.streak} day${stats.streak === 1 ? "" : "s"}` : "no streak yet")}
+          sub={useMock ? mock.streakSub : "days in a row with a pop"}
         />
         <StatCard
           emoji="💖"
           label="favorite pop"
-          value={stats.favoritePop ?? "—"}
-          sub={stats.favoritePop ? "your #1 pick" : "log some pops first"}
+          value={useMock ? mock.favorite : (stats.favoritePop ?? "—")}
+          sub={useMock ? mock.favoriteSub : (stats.favoritePop ? "your #1 pick" : "log some pops first")}
         />
         <StatCard
           emoji="📅"
           label="top days"
-          value={stats.topDays.length > 0 ? stats.topDays[0].label : "—"}
+          value={useMock ? mock.topDay : (stats.topDays.length > 0 ? stats.topDays[0].label : "—")}
           sub={
-            stats.topDays.length > 0
-              ? stats.topDays.map((d) => `${d.label.slice(0, 3)} (${d.count})`).join(" · ")
-              : "no data yet"
+            useMock
+              ? mock.topDaySub
+              : stats.topDays.length > 0
+                ? stats.topDays.map((d) => `${d.label.slice(0, 3)} (${d.count})`).join(" · ")
+                : "no data yet"
           }
         />
         <StatCard
           emoji="⏰"
           label="top time"
-          value={stats.topTimes.length > 0 ? stats.topTimes[0].label : "—"}
+          value={useMock ? mock.topTime : (stats.topTimes.length > 0 ? stats.topTimes[0].label : "—")}
           sub={
-            stats.topTimes.length > 0
-              ? stats.topTimes.map((t) => `${t.label} (${t.count})`).join(" · ")
-              : "based on log time for now"
+            useMock
+              ? mock.topTimeSub
+              : stats.topTimes.length > 0
+                ? stats.topTimes.map((t) => `${t.label} (${t.count})`).join(" · ")
+                : "based on log time for now"
           }
         />
       </div>
