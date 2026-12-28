@@ -6,10 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 
 export function PopForm({
   userId,
-  defaultName,
 }: {
   userId: string;
-  defaultName: string;
 }) {
   const router = useRouter();
   const [crispy, setCrispy] = useState(7);
@@ -139,11 +137,10 @@ export function PopForm({
       onSubmit={handleSubmit}
       className="rounded-3xl border border-card-border bg-card px-5 py-4 shadow-sm"
     >
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4">
         <h2 className="text-lg font-extrabold text-foreground">
           log a pop <span className="text-pink">+</span>
         </h2>
-        <span className="text-xs text-muted">for {defaultName}</span>
       </div>
 
       <div className="flex flex-col gap-4">

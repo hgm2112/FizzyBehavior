@@ -65,10 +65,12 @@ export function DailyPopCheck({ count }: Props) {
       </div>
 
       <div
-        className={`mx-auto mt-2 flex w-full max-w-[16rem] items-center justify-between gap-4 rounded-full border-4 px-6 py-0 sm:max-w-[18rem] sm:px-8 sm:py-1 ${state.pill}`}
+        className={`relative mx-auto mt-2 flex w-full max-w-[16rem] items-center justify-between gap-4 overflow-hidden rounded-full border-[3px] px-6 py-0 sm:max-w-[18rem] sm:px-8 sm:py-1 ${state.pill}`}
       >
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[62%] bg-gradient-to-b from-white/80 via-white/35 to-transparent" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-[10%] bottom-1 h-[28%] rounded-full bg-white/20 blur-[2px]" aria-hidden="true" />
         <span
-          className={`ml-4 translate-y-1 font-[family-name:var(--font-anak-bijak)] text-7xl font-black leading-none sm:ml-5 sm:translate-y-2 sm:text-8xl ${state.numberColor}`}
+          className={`relative ml-4 translate-y-1 font-[family-name:var(--font-anak-bijak)] text-7xl font-black leading-none sm:ml-5 sm:translate-y-2 sm:text-8xl ${state.numberColor}`}
         >
           {state.number}
         </span>
@@ -77,7 +79,7 @@ export function DailyPopCheck({ count }: Props) {
           alt="cute pink pop can"
           width={140}
           height={140}
-          className="mr-2 h-20 w-auto shrink-0 sm:mr-3 sm:h-24"
+          className="relative mr-2 h-20 w-auto shrink-0 sm:mr-3 sm:h-24"
           priority
         />
       </div>

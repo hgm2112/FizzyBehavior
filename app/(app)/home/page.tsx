@@ -82,7 +82,7 @@ export default async function HomePage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-        <PopForm userId={profile.id} defaultName={profile.display_name} />
+        <PopForm userId={profile.id} />
 
         <PopFeed
           logs={logs}
