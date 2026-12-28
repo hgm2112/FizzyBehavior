@@ -53,7 +53,7 @@ export function PopCard({
   }
 
   return (
-    <article className="flex gap-4 rounded-3xl border border-card-border bg-card p-4 shadow-sm">
+    <article className="flex gap-4 rounded-3xl border border-card-border bg-card px-4 py-3 shadow-sm">
       {pop.image_url ? (
         <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-card-border bg-pink-soft">
           {/* eslint-disable-next-line @next/next/no-img-element */}

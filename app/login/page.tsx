@@ -59,7 +59,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-3xl border border-card-border bg-card p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-3xl border border-card-border bg-card px-8 py-6 shadow-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image
             src="/brand/fizzybehaviorsfull.svg"

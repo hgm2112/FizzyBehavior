@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PopLog } from "@/lib/types";
 import { PopCard } from "@/components/pop-log/pop-card";
 
@@ -13,10 +13,12 @@ export function PopFeed({
   showOwner: boolean;
   currentUserId: string;
 }) {
-  const [compact, setCompact] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("fizzy-feed-compact") === "1";
-  });
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client-only preference after mount to avoid mismatch
+    setCompact(window.localStorage.getItem("fizzy-feed-compact") === "1");
+  }, []);
 
   function toggle() {
     const next = !compact;
@@ -45,7 +47,7 @@ export function PopFeed({
       </div>
 
       {logs.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-card-border bg-card p-8 text-center">
+        <div className="rounded-3xl border border-dashed border-card-border bg-card px-8 py-6 text-center">
           <div className="text-4xl">🫧</div>
           <p className="mt-2 font-bold text-foreground">no pops logged yet</p>
           <p className="text-sm text-muted">log your first pop and it&apos;ll show up here!</p>

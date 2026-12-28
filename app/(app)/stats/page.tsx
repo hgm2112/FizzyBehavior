@@ -57,7 +57,7 @@ function PersonStatsBlock({
   const stats = computeStats(logs);
 
   return (
-    <section className="rounded-3xl border border-card-border bg-card p-6 shadow-sm">
+    <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
       <div className="flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-full bg-pink-soft text-xl">
           {isMe ? "🌸" : "🫧"}
@@ -114,7 +114,7 @@ export default async function StatsPage() {
 
   if (!data.ok) {
     return (
-      <div className="rounded-3xl border border-card-border bg-card p-6 shadow-sm">
+      <div className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <p className="text-lg font-extrabold text-foreground">Something went wrong loading stats</p>
         <pre className="mt-3 overflow-auto rounded-2xl bg-pink-soft p-4 text-xs text-foreground">{data.message}</pre>
       </div>

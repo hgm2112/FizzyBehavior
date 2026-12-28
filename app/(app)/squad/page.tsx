@@ -27,7 +27,7 @@ export default async function SquadPage() {
 
   if (!data.ok) {
     return (
-      <div className="rounded-3xl border border-card-border bg-card p-6 shadow-sm">
+      <div className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <p className="text-lg font-extrabold text-foreground">Something went wrong loading this page</p>
         <pre className="mt-3 overflow-auto rounded-2xl bg-pink-soft p-4 text-xs text-foreground">{data.message}</pre>
       </div>
@@ -38,7 +38,7 @@ export default async function SquadPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="rounded-3xl border border-card-border bg-card p-6 shadow-sm">
+      <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <p className="text-sm font-semibold text-pink-dark">your pop squad 💞</p>
         <h1 className="mt-1 text-2xl font-extrabold text-foreground">
           {squadId ? "squad vibes" : "find your squad"}
@@ -66,7 +66,7 @@ export default async function SquadPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-card-border bg-card p-6 shadow-sm">
+      <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <h2 className="text-lg font-extrabold text-foreground">join a squad</h2>
         <p className="mt-1 text-sm text-muted">Got a friend&apos;s code? Pop it in here.</p>
         <div className="mt-4 max-w-sm">
@@ -74,7 +74,7 @@ export default async function SquadPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-card-border bg-card p-6 shadow-sm">
+      <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <h2 className="text-lg font-extrabold text-foreground">
           {squadId ? "your squad members" : "no squad yet"}
         </h2>

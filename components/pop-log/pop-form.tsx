@@ -137,7 +137,7 @@ export function PopForm({
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      className="rounded-3xl border border-card-border bg-card p-5 shadow-sm"
+      className="rounded-3xl border border-card-border bg-card px-5 py-4 shadow-sm"
     >
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-extrabold text-foreground">
