@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { computeStats } from "@/lib/stats";
 import type { PopLog, Profile } from "@/lib/types";
@@ -92,14 +93,16 @@ function PersonHighlights({
   );
 }
 
-function MiniCard({
+function MiniStatCard({
   label,
   value,
   icon,
+  meter,
 }: {
   label: string;
   value: string;
   icon?: string;
+  meter?: number; // 0-10
 }) {
   return (
     <div className="rounded-2xl border border-card-border bg-pink-soft/40 p-3 text-center sm:p-4">
@@ -108,27 +111,191 @@ function MiniCard({
         {label}
       </p>
       <p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>
+      {typeof meter === "number" && (
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+          <div
+            className="h-full rounded-full bg-pink"
+            style={{ width: `${Math.max(0, Math.min(10, meter)) * 10}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-function PersonRatings({ profile, isMe }: { profile: Profile; isMe: boolean }) {
-  // Mock data so the UI is easy to preview.
+type TrendPoint = { label: string; value: number };
+
+function FizzTrendChart({
+  points,
+  squadPoints,
+}: {
+  points: TrendPoint[];
+  squadPoints?: TrendPoint[];
+}) {
+  const width = 320;
+  const height = 160;
+  const padLeft = 28;
+  const padRight = 14;
+  const padTop = 14;
+  const padBottom = 20;
+  const innerW = width - padLeft - padRight;
+  const innerH = height - padTop - padBottom;
+
+  const xFor = (i: number) => padLeft + (points.length === 1 ? innerW / 2 : (i * innerW) / (points.length - 1));
+  const yFor = (v: number) => padTop + ((10 - v) / 9) * innerH;
+
+  const lineD = points
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${xFor(i).toFixed(1)} ${yFor(p.value).toFixed(1)}`)
+    .join(" ");
+
+  const squadMap = new Map((squadPoints ?? []).map((p) => [p.label, p.value]));
+  const squadLine = squadPoints && squadPoints.length > 1
+    ? points
+        .map((p, i) => {
+          const v = squadMap.get(p.label);
+          if (typeof v !== "number") return null;
+          return { x: xFor(i), y: yFor(v) };
+        })
+        .filter((p): p is { x: number; y: number } => p !== null)
+    : [];
+
+  const squadD = squadLine
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(" ");
+
+  return (
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label="hit score trend over last 30 days">
+        {[2, 4, 6, 8, 10].map((tick) => (
+          <g key={tick}>
+            <line
+              x1={padLeft}
+              x2={width - padRight}
+              y1={yFor(tick)}
+              y2={yFor(tick)}
+              stroke="#f7d6e3"
+              strokeDasharray="4 4"
+            />
+            <text
+              x={padLeft - 6}
+              y={yFor(tick) + 3}
+              textAnchor="end"
+              fontSize="8"
+              fill="#b89aa8"
+            >
+              {tick}
+            </text>
+          </g>
+        ))}
+        {squadD && (
+          <path d={squadD} fill="none" stroke="#6ee7b7" strokeWidth="2.5" strokeDasharray="5 4" strokeLinecap="round" />
+        )}
+        <path d={lineD} fill="none" stroke="#f9a8d4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        {points.map((p, i) => (
+          <g key={`${p.label}-${i}`}>
+            <circle cx={xFor(i)} cy={yFor(p.value)} r="4.5" fill="#fff7fa" stroke="#f9a8d4" strokeWidth="2" />
+          </g>
+        ))}
+        {squadLine.map((p, i) => (
+          <circle key={`s-${i}`} cx={p.x} cy={p.y} r="3.5" fill="#ecfdf5" stroke="#6ee7b7" strokeWidth="1.5" />
+        ))}
+      </svg>
+      <div className="mt-2 flex items-center gap-4 text-[11px] font-semibold lowercase text-muted">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#f9a8d4]" />you</span>
+        {squadPoints && squadPoints.length > 1 && (
+          <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-[#6ee7b7]" />squad</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function flavorKey(flavor: string) {
+  return flavor.trim().toLowerCase();
+}
+
+function PersonRatings({
+  profile,
+  isMe,
+  hasSquad,
+}: {
+  profile: Profile;
+  isMe: boolean;
+  hasSquad: boolean;
+}) {
+  // Mock preview data (real account/data not populated yet).
   const mock = isMe
-    ? { crispy: "7.4", syrup: "6.2", hit: "8.1", week: "9", month: "24" }
-    : { crispy: "6.8", syrup: "7.5", hit: "7.9", week: "6", month: "18" };
+    ? { crispy: 7.4, syrup: 6.2, hit: 8.1 }
+    : { crispy: 6.8, syrup: 7.5, hit: 7.9 };
+
+  const trend: TrendPoint[] = isMe
+    ? [
+        { label: "mar 1", value: 6.5 },
+        { label: "mar 3", value: 7.0 },
+        { label: "mar 6", value: 8.0 },
+        { label: "mar 9", value: 7.5 },
+        { label: "mar 12", value: 8.5 },
+        { label: "mar 15", value: 7.8 },
+        { label: "mar 18", value: 9.0 },
+        { label: "mar 22", value: 8.2 },
+        { label: "mar 26", value: 8.8 },
+      ]
+    : [
+        { label: "mar 2", value: 7.0 },
+        { label: "mar 7", value: 7.8 },
+        { label: "mar 14", value: 8.1 },
+        { label: "mar 21", value: 7.4 },
+        { label: "mar 27", value: 8.0 },
+      ];
+
+  const squadTrend: TrendPoint[] = [
+    { label: "mar 1", value: 6.8 },
+    { label: "mar 3", value: 6.9 },
+    { label: "mar 6", value: 7.2 },
+    { label: "mar 9", value: 7.4 },
+    { label: "mar 12", value: 7.6 },
+    { label: "mar 15", value: 7.5 },
+    { label: "mar 18", value: 7.9 },
+    { label: "mar 22", value: 7.8 },
+    { label: "mar 26", value: 8.0 },
+  ];
 
   const topFlavors = isMe
     ? [
-        { rank: 1, name: "dr pepper", score: "9.5" },
-        { rank: 2, name: "diet coke", score: "8.8" },
-        { rank: 3, name: "coke zero", score: "8.2" },
+        { name: "dr pepper zero", score: 9.5 },
+        { name: "diet coke", score: 8.8 },
+        { name: "coke zero", score: 8.2 },
       ]
     : [
-        { rank: 1, name: "sprite", score: "9.1" },
-        { rank: 2, name: "fanta orange", score: "8.4" },
-        { rank: 3, name: "dr pepper", score: "7.9" },
+        { name: "sprite zero", score: 9.1 },
+        { name: "fanta zero", score: 8.4 },
+        { name: "dr pepper zero", score: 7.9 },
       ];
+
+  const flops = isMe
+    ? [
+        { name: "diet mountain dew", score: 4.2 },
+        { name: "pepsi zero", score: 5.1 },
+        { name: "starry zero", score: 5.8 },
+      ]
+    : [
+        { name: "diet pepsi", score: 4.8 },
+        { name: "sunkist zero", score: 5.5 },
+      ];
+
+  const typeWinner = isMe
+    ? { emoji: "🥫", label: "cans", score: 8.2 }
+    : { emoji: "⛲", label: "fountain", score: 8.0 };
+
+  const squadAvg = { hit: 7.6, crispy: 7.1, syrup: 6.8 };
+  const youAvg = { hit: mock.hit, crispy: mock.crispy, syrup: mock.syrup };
+
+  const verdict =
+    youAvg.hit - squadAvg.hit >= 0.3
+      ? "you're carrying the squad 💪"
+      : squadAvg.hit - youAvg.hit >= 0.3
+        ? "the squad's got the better taste 👀"
+        : "dead even, twins 🥤";
 
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
@@ -148,9 +315,20 @@ function PersonRatings({ profile, isMe }: { profile: Profile; isMe: boolean }) {
       <div className="mt-5">
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your vibe</p>
         <div className="grid grid-cols-3 gap-3">
-          <MiniCard label="avg crispy" value={mock.crispy} icon="✨" />
-          <MiniCard label="avg syrup" value={mock.syrup} icon="🍭" />
-          <MiniCard label="avg hit" value={mock.hit} icon="💥" />
+          <MiniStatCard label="avg crispy" value={mock.crispy.toFixed(1)} icon="✨" meter={mock.crispy} />
+          <MiniStatCard label="avg syrup" value={mock.syrup.toFixed(1)} icon="🍭" meter={mock.syrup} />
+          <MiniStatCard label="avg hit" value={mock.hit.toFixed(1)} icon="💥" meter={mock.hit} />
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">the fizz trend</p>
+        <div className="rounded-2xl border border-card-border bg-background p-4">
+          {trend.length < 2 ? (
+            <p className="py-6 text-center text-sm text-muted">log a few more pops to see your trend 🥤</p>
+          ) : (
+            <FizzTrendChart points={trend} squadPoints={hasSquad ? squadTrend : undefined} />
+          )}
         </div>
       </div>
 
@@ -158,13 +336,13 @@ function PersonRatings({ profile, isMe }: { profile: Profile; isMe: boolean }) {
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your flavor</p>
         <div className="rounded-2xl border border-card-border bg-background p-4">
           <ul className="space-y-2">
-            {topFlavors.map((f) => (
-              <li key={f.rank} className="flex items-center justify-between gap-3 text-sm">
+            {topFlavors.map((f, i) => (
+              <li key={`${flavorKey(f.name)}-${i}`} className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-semibold text-foreground">
-                  <span className="mr-2 text-muted">#{f.rank}</span>
+                  <span className="mr-2 text-muted">#{i + 1}</span>
                   {f.name}
                 </span>
-                <span className="font-bold text-pink-dark">{f.score} 💥</span>
+                <span className="font-bold text-pink-dark">{f.score.toFixed(1)} 💥</span>
               </li>
             ))}
           </ul>
@@ -172,12 +350,71 @@ function PersonRatings({ profile, isMe }: { profile: Profile; isMe: boolean }) {
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your type</p>
-        <div className="rounded-2xl border border-card-border bg-pink-soft/40 p-4">
-          <p className="text-base font-extrabold text-foreground">🥫 cans win for crispiness!</p>
-          <p className="mt-1 text-sm text-muted">avg 8/10 crispy</p>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">the flops</p>
+        <div className="rounded-2xl border border-card-border bg-background p-4">
+          {flops.length === 0 ? (
+            <p className="text-sm text-muted">no flops yet. keep sipping 🫧</p>
+          ) : (
+            <ul className="space-y-2">
+              {flops.map((f, i) => (
+                <li key={`${flavorKey(f.name)}-${i}`} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-semibold text-foreground">
+                    <span className="mr-2 text-muted">#{i + 1}</span>
+                    {f.name}
+                  </span>
+                  <span className="font-bold text-muted">{f.score.toFixed(1)} 💥</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
+
+      <div className="mt-5">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your type</p>
+        <div className="rounded-2xl border border-card-border bg-pink-soft/40 p-4">
+          <p className="text-base font-extrabold text-foreground">{typeWinner.emoji} {typeWinner.label} win for crispiness!</p>
+          <p className="mt-1 text-sm text-muted">avg {typeWinner.score.toFixed(1)}/10 crispy</p>
+        </div>
+      </div>
+
+      {isMe && (
+        <div className="mt-5">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">squad check</p>
+          {hasSquad ? (
+            <div className="rounded-2xl border border-card-border bg-background p-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-pink-soft/40 p-3">
+                  <p className="text-xs font-bold lowercase text-muted">you</p>
+                  <p className="mt-1 text-2xl font-extrabold text-foreground">{youAvg.hit.toFixed(1)}</p>
+                  <p className="text-[11px] text-muted">avg hit</p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+                    <div className="h-full rounded-full bg-pink" style={{ width: `${youAvg.hit * 10}%` }} />
+                  </div>
+                  <p className="mt-2 text-[11px] text-muted">crispy {youAvg.crispy.toFixed(1)} · syrup {youAvg.syrup.toFixed(1)}</p>
+                </div>
+                <div className="rounded-2xl bg-[#ecfdf5] p-3">
+                  <p className="text-xs font-bold lowercase text-muted">squad</p>
+                  <p className="mt-1 text-2xl font-extrabold text-foreground">{squadAvg.hit.toFixed(1)}</p>
+                  <p className="text-[11px] text-muted">avg hit</p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+                    <div className="h-full rounded-full bg-[#6ee7b7]" style={{ width: `${squadAvg.hit * 10}%` }} />
+                  </div>
+                  <p className="mt-2 text-[11px] text-muted">crispy {squadAvg.crispy.toFixed(1)} · syrup {squadAvg.syrup.toFixed(1)}</p>
+                </div>
+              </div>
+              <p className="mt-3 text-sm font-semibold lowercase text-foreground">{verdict}</p>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-card-border bg-background p-4">
+              <p className="text-sm font-semibold lowercase text-foreground">no squad yet — invite a friend to see how you compare!</p>
+              <Link href="/squad" className="mt-3 inline-flex rounded-full bg-pink-soft px-4 py-2 text-sm font-bold text-pink-dark hover:bg-pink/20">
+                go to squad →
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -327,6 +564,8 @@ export function StatsView({
     { id: "calendar", label: "calendar" },
   ];
 
+  const hasSquad = people.length > 1;
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -368,7 +607,12 @@ export function StatsView({
       {tab === "ratings" && (
         <div className="flex flex-col gap-6">
           {people.map((p) => (
-            <PersonRatings key={p.id} profile={p} isMe={p.id === profile.id} />
+            <PersonRatings
+              key={p.id}
+              profile={p}
+              isMe={p.id === profile.id}
+              hasSquad={hasSquad}
+            />
           ))}
         </div>
       )}
