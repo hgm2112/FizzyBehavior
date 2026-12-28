@@ -1,0 +1,30 @@
+export type PopType = "Can" | "Fountain" | "Glass Bottle" | "Plastic Bottle";
+
+export type Profile = {
+  id: string;
+  display_name: string;
+  friend_code: string;
+  avatar_url: string | null;
+};
+
+export type PopLog = {
+  id: string;
+  user_id: string;
+  squad_id: string | null;
+  drank_at: string;
+  flavor: string;
+  type: PopType;
+  crispy: number;
+  syrup: number;
+  hit: number;
+  image_url: string | null;
+  created_at: string;
+  profiles?: Profile; // joined
+};
+
+export type SquadMember = {
+  squad_id: string;
+  user_id: string;
+  joined_at: string;
+  profiles: Profile;
+};

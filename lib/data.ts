@@ -1,0 +1,172 @@
+import { createClient } from "@/lib/supabase/server";
+import { generateFriendCode } from "@/lib/utils";
+import type { PopLog, Profile, SquadMember } from "@/lib/types";
+
+export async function getCurrentUser() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return { supabase, user };
+}
+
+export async function ensureProfile(): Promise<{
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>["user"]>;
+  profile: Profile;
+} | null> {
+  try {
+    const { supabase, user } = await getCurrentUser();
+    if (!user) return null;
+
+    const { data: existing, error: selectError } = await supabase
+      .from("profiles")
+      .select("id, display_name, friend_code, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (selectError) {
+      console.error("ensureProfile select error:", selectError);
+      return null;
+    }
+
+    if (existing) {
+      return { supabase, user, profile: existing as Profile };
+    }
+
+    const displayName =
+      (user.user_metadata?.display_name as string | undefined)?.trim() ||
+      user.email?.split("@")[0] ||
+      "Pop Pal";
+
+    // Try a few times in case of friend_code collision.
+    for (let i = 0; i < 5; i++) {
+      const friendCode = generateFriendCode();
+      const { data: created, error } = await supabase
+        .from("profiles")
+        .insert({
+          id: user.id,
+          display_name: displayName,
+          friend_code: friendCode,
+        })
+        .select("id, display_name, friend_code, avatar_url")
+        .single();
+
+      if (!error && created) {
+        return { supabase, user, profile: created as Profile };
+      }
+      // if unique violation on friend_code, retry; otherwise bail
+      if (error && !error.message.toLowerCase().includes("duplicate")) {
+        console.error("ensureProfile insert error:", error);
+        // Last resort: try to read again (maybe created by another request)
+        const { data: retry } = await supabase
+          .from("profiles")
+          .select("id, display_name, friend_code, avatar_url")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (retry) return { supabase, user, profile: retry as Profile };
+        return null;
+      }
+    }
+
+    // final read
+    const { data: finalProfile, error: finalError } = await supabase
+      .from("profiles")
+      .select("id, display_name, friend_code, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (finalError) {
+      console.error("ensureProfile final read error:", finalError);
+      return null;
+    }
+    if (finalProfile) return { supabase, user, profile: finalProfile as Profile };
+    console.error("ensureProfile: could not create profile after retries");
+    return null;
+  } catch (err) {
+    console.error("ensureProfile unexpected error:", err);
+    return null;
+  }
+}
+
+export async function getMySquad() {
+  const ctx = await ensureProfile();
+  if (!ctx) return null;
+  const { supabase, profile } = ctx;
+
+  try {
+    const { data: membership, error: membershipError } = await supabase
+      .from("squad_members")
+      .select("squad_id")
+      .eq("user_id", profile.id)
+      .maybeSingle();
+
+    if (membershipError) {
+      console.error("getMySquad membership error:", membershipError);
+      return { ...ctx, squadId: null as string | null, members: [] as SquadMember[] };
+    }
+
+    if (!membership) {
+      return { ...ctx, squadId: null as string | null, members: [] as SquadMember[] };
+    }
+
+    const { data: members, error: membersError } = await supabase
+      .from("squad_members")
+      .select("squad_id, user_id, joined_at, profiles(id, display_name, friend_code, avatar_url)")
+      .eq("squad_id", membership.squad_id)
+      .order("joined_at", { ascending: true });
+
+    if (membersError) {
+      console.error("getMySquad members error:", membersError);
+      return { ...ctx, squadId: membership.squad_id as string, members: [] as SquadMember[] };
+    }
+
+    return {
+      ...ctx,
+      squadId: membership.squad_id as string,
+      members: (members ?? []) as unknown as SquadMember[],
+    };
+  } catch (err) {
+    console.error("getMySquad unexpected error:", err);
+    return { ...ctx, squadId: null as string | null, members: [] as SquadMember[] };
+  }
+}
+
+export async function getSquadPopLogs(squadId: string) {
+  try {
+    const { supabase } = await getCurrentUser();
+    const { data, error } = await supabase
+      .from("pop_logs")
+      .select("id, user_id, squad_id, drank_at, flavor, type, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url)")
+      .eq("squad_id", squadId)
+      .order("drank_at", { ascending: false })
+      .limit(200);
+    if (error) {
+      console.error("getSquadPopLogs error:", error);
+      return [] as PopLog[];
+    }
+    return (data ?? []) as unknown as PopLog[];
+  } catch (err) {
+    console.error("getSquadPopLogs unexpected error:", err);
+    return [] as PopLog[];
+  }
+}
+
+export async function getMyPopLogs(userId: string) {
+  try {
+    const { supabase } = await getCurrentUser();
+    const { data, error } = await supabase
+      .from("pop_logs")
+      .select("id, user_id, squad_id, drank_at, flavor, type, crispy, syrup, hit, image_url, created_at")
+      .eq("user_id", userId)
+      .order("drank_at", { ascending: false })
+      .limit(200);
+    if (error) {
+      console.error("getMyPopLogs error:", error);
+      return [] as PopLog[];
+    }
+    return (data ?? []) as unknown as PopLog[];
+  } catch (err) {
+    console.error("getMyPopLogs unexpected error:", err);
+    return [] as PopLog[];
+  }
+}

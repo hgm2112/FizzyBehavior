@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fff7fa;
+  --foreground: #4a2c3a;
+  --card: #ffffff;
+  --card-border: #f7d6e3;
+  --pink: #f4a7c1;
+  --pink-dark: #e07a9f;
+  --pink-soft: #fde8ef;
+  --mint: #c9ecd7;
+  --mint-dark: #5a9e7a;
+  --yellow-soft: #fff3c4;
+  --yellow-dark: #b88900;
+  --red-soft: #ffd9de;
+  --red-dark: #d35b6a;
+  --muted: #8a6a78;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-border: var(--card-border);
+  --color-pink: var(--pink);
+  --color-pink-dark: var(--pink-dark);
+  --color-pink-soft: var(--pink-soft);
+  --color-mint: var(--mint);
+  --color-mint-dark: var(--mint-dark);
+  --color-yellow-soft: var(--yellow-soft);
+  --color-yellow-dark: var(--yellow-dark);
+  --color-red-soft: var(--red-soft);
+  --color-red-dark: var(--red-dark);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-nunito);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  min-height: 100%;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input, select, textarea {
+  font-size: 16px;
+}
