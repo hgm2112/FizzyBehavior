@@ -381,9 +381,30 @@ export function PopForm({
         </label>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <ScaleInput name="crispy" label="crispy" emoji="✨" value={crispy} onChange={setCrispy} />
-          <ScaleInput name="syrup" label="syrup" emoji="🍭" value={syrup} onChange={setSyrup} />
-          <ScaleInput name="hit" label="hit" emoji="💥" value={hit} onChange={setHit} />
+          <ScaleInput
+            name="crispy"
+            label="crispy"
+            emoji="✨"
+            description="how sharp, crisp, and bubbly is the carbonation? that crispy crisp."
+            value={crispy}
+            onChange={setCrispy}
+          />
+          <ScaleInput
+            name="syrup"
+            label="syrup"
+            emoji="🍭"
+            description="how sweet and syrup-forward is the flavor?"
+            value={syrup}
+            onChange={setSyrup}
+          />
+          <ScaleInput
+            name="hit"
+            label="hit"
+            emoji="💥"
+            description="the ultimate fix. how much did it hit the spot?"
+            value={hit}
+            onChange={setHit}
+          />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -473,17 +494,19 @@ function ScaleInput({
   name,
   label,
   emoji,
+  description,
   value,
   onChange,
 }: {
   name: string;
   label: string;
   emoji: string;
+  description: string;
   value: number;
   onChange: (n: number) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex flex-col gap-0.5">
       <div className="flex items-center justify-between text-sm font-semibold">
         <span>
           {emoji} {label}
@@ -492,6 +515,7 @@ function ScaleInput({
           {value}/10
         </span>
       </div>
+      <p className="text-[10px] font-normal leading-tight text-muted/70">{description}</p>
       <input
         type="range"
         name={name}
