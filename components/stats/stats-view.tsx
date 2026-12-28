@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { computeStats } from "@/lib/stats";
 import type { PopLog, Profile } from "@/lib/types";
 
@@ -303,12 +303,23 @@ export function StatsView({
   logs: PopLog[];
 }) {
   const [tab, setTab] = useState<Tab>("highlights");
-  const [monthOffset, setMonthOffset] = useState(0);
+  const [monthCursor, setMonthCursor] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+  const lastMonthShiftAt = useRef(0);
 
-  const base = new Date();
-  const shown = new Date(base.getFullYear(), base.getMonth() + monthOffset, 1);
-  const year = shown.getFullYear();
-  const month = shown.getMonth();
+  const { year, month } = monthCursor;
+
+  function shiftMonth(delta: number) {
+    const now = Date.now();
+    if (now - lastMonthShiftAt.current < 250) return;
+    lastMonthShiftAt.current = now;
+    setMonthCursor((prev) => {
+      const next = new Date(prev.year, prev.month + delta, 1);
+      return { year: next.getFullYear(), month: next.getMonth() };
+    });
+  }
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "highlights", label: "highlights" },
@@ -367,7 +378,7 @@ export function StatsView({
           <div className="flex items-center justify-between rounded-3xl border border-card-border bg-card px-4 py-3 shadow-sm">
             <button
               type="button"
-              onClick={() => setMonthOffset((m) => m - 1)}
+              onClick={() => shiftMonth(-1)}
               className="rounded-full px-3 py-2 text-sm font-bold text-muted hover:bg-pink-soft/60"
               aria-label="previous month"
             >
@@ -376,7 +387,7 @@ export function StatsView({
             <p className="text-sm font-extrabold lowercase text-foreground">{monthLabel(year, month)}</p>
             <button
               type="button"
-              onClick={() => setMonthOffset((m) => m + 1)}
+              onClick={() => shiftMonth(1)}
               className="rounded-full px-3 py-2 text-sm font-bold text-muted hover:bg-pink-soft/60"
               aria-label="next month"
             >
