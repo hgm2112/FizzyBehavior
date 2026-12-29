@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const links = [
@@ -12,10 +12,31 @@ const links = [
   { href: "/squad", label: "squad", emoji: "💞" },
 ];
 
-export function Nav({ displayName }: { displayName: string }) {
+export function Nav({
+  displayName,
+  avatarUrl,
+}: {
+  displayName: string;
+  avatarUrl: string | null;
+}) {
   const pathname = usePathname();
   const router = useRouter();
-  const [confirmBye, setConfirmBye] = useState(false);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (open) setOpen(false);
+  }
+
+  useEffect(() => {
+    function onPointerDown(e: MouseEvent) {
+      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, []);
 
   async function signOut() {
     const supabase = createClient();
@@ -57,31 +78,43 @@ export function Nav({ displayName }: { displayName: string }) {
               );
             })}
           </div>
-          {confirmBye ? (
-            <div className="ml-1 flex items-center gap-1 rounded-full border border-card-border bg-white px-2 py-1 shadow-sm">
-              <span className="px-1 text-xs font-bold text-pink-dark">leaving? 🥺</span>
-              <button
-                onClick={signOut}
-                className="rounded-full bg-pink-soft px-2.5 py-1 text-xs font-bold text-pink-dark hover:bg-pink/20"
-              >
-                yes
-              </button>
-              <button
-                onClick={() => setConfirmBye(false)}
-                className="rounded-full px-2.5 py-1 text-xs font-semibold text-muted hover:bg-pink-soft/60"
-              >
-                stay
-              </button>
-            </div>
-          ) : (
+
+          <div className="relative ml-1" ref={menuRef}>
             <button
-              onClick={() => setConfirmBye(true)}
-              className="ml-1 rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-pink-soft/60"
-              title={`Signed in as ${displayName}`}
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-card-border bg-pink-soft shadow-sm transition hover:border-pink"
+              aria-label="open account menu"
+              title={displayName}
             >
-              bye!
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-lg leading-none">🌸</span>
+              )}
             </button>
-          )}
+
+            {open && (
+              <div className="absolute right-0 mt-2 w-44 rounded-2xl border border-card-border bg-white p-2 shadow-lg">
+                <p className="truncate px-3 py-2 text-xs font-semibold text-muted">{displayName.toLowerCase()}</p>
+                <Link
+                  href="/settings"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-xl px-3 py-2 text-sm font-bold text-foreground hover:bg-pink-soft/60"
+                >
+                  settings
+                </Link>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="block w-full rounded-xl px-3 py-2 text-left text-sm font-bold text-foreground hover:bg-pink-soft/60"
+                >
+                  log out
+                </button>
+              </div>
+            )}
+          </div>
         </nav>
       </div>
     </header>

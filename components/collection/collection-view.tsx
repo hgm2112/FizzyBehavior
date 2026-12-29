@@ -103,7 +103,7 @@ export function CollectionView({
         "fanta orange": { count: 1, daysAgo: 8 },
         "root beer": { count: 1, daysAgo: 12 },
       };
-      const now = Date.now();
+      const now = new Date("2026-12-29T12:00:00Z").getTime();
       list = list.map((item) => {
         const mock = mockCounts[item.key];
         if (mock) {

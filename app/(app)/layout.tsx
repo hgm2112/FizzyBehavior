@@ -16,7 +16,7 @@ export default async function AppLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      <Nav displayName={ctx.profile.display_name} />
+      <Nav displayName={ctx.profile.display_name} avatarUrl={ctx.profile.avatar_url} />
       <main className="mx-auto max-w-5xl px-4 pt-4 pb-24 sm:pb-6">{children}</main>
       <MobileTabBar />
     </div>
