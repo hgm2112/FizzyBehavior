@@ -26,7 +26,7 @@ export function PopForm({
   const [crispy, setCrispy] = useState(7);
   const [syrup, setSyrup] = useState(7);
   const [hit, setHit] = useState(7);
-  const [imageMode, setImageMode] = useState<"none" | "upload" | "url">("none");
+  const [imageMode, setImageMode] = useState<"none" | "camera" | "upload">("none");
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -45,7 +45,8 @@ export function PopForm({
   const [spotOpen, setSpotOpen] = useState(false);
   const [addingSpot, setAddingSpot] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const flavorBoxRef = useRef<HTMLDivElement>(null);
   const spotBoxRef = useRef<HTMLDivElement>(null);
 
@@ -499,7 +500,8 @@ export function PopForm({
           return [resolvedSpot, ...without].slice(0, 5);
         });
       }
-      if (fileRef.current) fileRef.current.value = "";
+      if (cameraInputRef.current) cameraInputRef.current.value = "";
+      if (uploadInputRef.current) uploadInputRef.current.value = "";
       setMessage({
         ok: true,
         text: celebration ? `Pop logged! 🫧 ${celebration}` : "Pop logged! 🫧",
@@ -752,26 +754,27 @@ export function PopForm({
             </button>
             <button
               type="button"
-              onClick={() => { setImageMode("upload"); setImageUrl(""); setUploadError(null); }}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold ${imageMode === "upload" ? "bg-pink-soft text-pink-dark" : "bg-background text-muted border border-card-border"}`}
+              onClick={() => { setImageMode("camera"); setImageUrl(""); setUploadError(null); }}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold ${imageMode === "camera" ? "bg-pink-soft text-pink-dark" : "bg-background text-muted border border-card-border"}`}
             >
-              upload a pic
+              take a picture
             </button>
             <button
               type="button"
-              onClick={() => { setImageMode("url"); setImageUrl(""); setUploadError(null); }}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold ${imageMode === "url" ? "bg-pink-soft text-pink-dark" : "bg-background text-muted border border-card-border"}`}
+              onClick={() => { setImageMode("upload"); setImageUrl(""); setUploadError(null); }}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold ${imageMode === "upload" ? "bg-pink-soft text-pink-dark" : "bg-background text-muted border border-card-border"}`}
             >
-              paste a link
+              upload a picture
             </button>
           </div>
 
-          {imageMode === "upload" && (
+          {imageMode === "camera" && (
             <div className="flex flex-col gap-2">
               <input
-                ref={fileRef}
+                ref={cameraInputRef}
                 type="file"
                 accept="image/*"
+                capture="environment"
                 onChange={handleFileChange}
                 className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-pink-soft file:px-4 file:py-2 file:text-sm file:font-bold file:text-pink-dark"
               />
@@ -779,12 +782,17 @@ export function PopForm({
             </div>
           )}
 
-          {imageMode === "url" && (
-            <input
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://..."
-              className="rounded-2xl border border-card-border bg-background px-4 py-3 text-sm outline-none focus:border-pink"
-            />
+          {imageMode === "upload" && (
+            <div className="flex flex-col gap-2">
+              <input
+                ref={uploadInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-pink-soft file:px-4 file:py-2 file:text-sm file:font-bold file:text-pink-dark"
+              />
+              {uploading && <p className="text-xs text-muted">uploading your pop pic...</p>}
+            </div>
           )}
 
           <input type="hidden" name="image_url" value={imageUrl} />

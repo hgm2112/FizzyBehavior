@@ -694,6 +694,11 @@ function PersonRatings({
               </li>
             ))}
           </ul>
+          <div className="mt-4 border-t border-card-border pt-3">
+            <Link href="/collection" className="text-sm font-semibold text-pink-dark hover:underline">
+              see full collection →
+            </Link>
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { generateFriendCode } from "@/lib/utils";
-import type { PopLog, Profile, SquadMember, UserBadgeAward } from "@/lib/types";
+import type { PopLog, Profile, SquadMember, UserBadgeAward, PopFlavor } from "@/lib/types";
 
 export async function getCurrentUser() {
   const supabase = await createClient();
@@ -187,5 +187,41 @@ export async function getBadgesForUsers(userIds: string[]) {
   } catch (err) {
     console.error("getBadgesForUsers unexpected error:", err);
     return [] as UserBadgeAward[];
+  }
+}
+
+export async function getPopFlavors() {
+  try {
+    const { supabase } = await getCurrentUser();
+    const { data, error } = await supabase
+      .from("pop_flavors")
+      .select("id, name")
+      .order("name", { ascending: true });
+    if (error) {
+      console.error("getPopFlavors error:", error);
+      return [] as PopFlavor[];
+    }
+    return (data ?? []) as PopFlavor[];
+  } catch (err) {
+    console.error("getPopFlavors unexpected error:", err);
+    return [] as PopFlavor[];
+  }
+}
+
+export async function getUserFlavorStickers(userId: string) {
+  try {
+    const { supabase } = await getCurrentUser();
+    const { data, error } = await supabase
+      .from("user_flavor_stickers")
+      .select("flavor_key, image_url")
+      .eq("user_id", userId);
+    if (error) {
+      console.error("getUserFlavorStickers error:", error);
+      return [] as { flavor_key: string; image_url: string | null }[];
+    }
+    return (data ?? []) as { flavor_key: string; image_url: string | null }[];
+  } catch (err) {
+    console.error("getUserFlavorStickers unexpected error:", err);
+    return [] as { flavor_key: string; image_url: string | null }[];
   }
 }
