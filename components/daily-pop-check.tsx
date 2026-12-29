@@ -7,7 +7,7 @@ type Props = {
 function getState(count: number) {
   if (count <= 0) {
     return {
-      number: "0",
+      number: "–",
       pill: "bg-[#bbf7d0] border-green-400",
       numberColor: "text-green-700",
       message: "a fresh start! what will you pick? 💚",
@@ -70,7 +70,9 @@ export function DailyPopCheck({ count }: Props) {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[62%] bg-gradient-to-b from-white/80 via-white/35 to-transparent" aria-hidden="true" />
         <div className="pointer-events-none absolute inset-x-[10%] bottom-1 h-[28%] rounded-full bg-white/20 blur-[2px]" aria-hidden="true" />
         <span
-          className={`relative ml-4 translate-y-1 font-[family-name:var(--font-anak-bijak)] text-7xl font-black leading-none sm:ml-5 sm:translate-y-2 sm:text-8xl ${state.numberColor}`}
+          className={`relative ml-4 font-[family-name:var(--font-anak-bijak)] text-7xl font-black leading-none sm:ml-5 sm:text-8xl ${state.numberColor} ${
+            state.number === "–" ? "translate-x-2 translate-y-2 sm:translate-x-2 sm:translate-y-3" : "translate-y-1 sm:translate-y-2"
+          }`}
         >
           {state.number}
         </span>

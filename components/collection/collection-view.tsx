@@ -204,7 +204,7 @@ export function CollectionView({
         </label>
       </div>
 
-      <p className="text-xs text-muted">tap an unlocked flavor to use one of your photos.</p>
+      <p className="text-xs text-muted">tap a sticker to swap in your own photo 📸</p>
 
       <div className="grid grid-cols-2 gap-3">
         {items.map((item) => {
