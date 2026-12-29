@@ -37,7 +37,8 @@ export function PopCard({
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <h3 className="truncate text-sm font-extrabold text-foreground">{pop.flavor}</h3>
               <p className="text-[11px] text-muted">
-                {pop.type} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+                {pop.type}
+                {pop.location ? ` · ${pop.location}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
               </p>
             </div>
           </div>
@@ -81,7 +82,8 @@ export function PopCard({
               {pop.flavor}
             </h3>
             <p className="text-xs text-muted">
-              {pop.type} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+              {pop.type}
+              {pop.location ? ` · ${pop.location}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
             </p>
           </div>
           {canDelete && <DeletePopButton id={pop.id} />}

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { generateFriendCode } from "@/lib/utils";
-import type { PopLog, Profile, SquadMember } from "@/lib/types";
+import type { PopLog, Profile, SquadMember, UserBadgeAward } from "@/lib/types";
 
 export async function getCurrentUser() {
   const supabase = await createClient();
@@ -136,7 +136,7 @@ export async function getSquadPopLogs(squadId: string) {
     const { supabase } = await getCurrentUser();
     const { data, error } = await supabase
       .from("pop_logs")
-      .select("id, user_id, squad_id, drank_at, flavor, type, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url)")
+      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url)")
       .eq("squad_id", squadId)
       .order("drank_at", { ascending: false })
       .limit(200);
@@ -156,7 +156,7 @@ export async function getMyPopLogs(userId: string) {
     const { supabase } = await getCurrentUser();
     const { data, error } = await supabase
       .from("pop_logs")
-      .select("id, user_id, squad_id, drank_at, flavor, type, crispy, syrup, hit, image_url, created_at")
+      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
       .eq("user_id", userId)
       .order("drank_at", { ascending: false })
       .limit(200);
@@ -168,5 +168,24 @@ export async function getMyPopLogs(userId: string) {
   } catch (err) {
     console.error("getMyPopLogs unexpected error:", err);
     return [] as PopLog[];
+  }
+}
+
+export async function getBadgesForUsers(userIds: string[]) {
+  try {
+    if (userIds.length === 0) return [] as UserBadgeAward[];
+    const { supabase } = await getCurrentUser();
+    const { data, error } = await supabase
+      .from("user_badges")
+      .select("user_id, badge_id, count, first_earned_at, updated_at")
+      .in("user_id", userIds);
+    if (error) {
+      console.error("getBadgesForUsers error:", error);
+      return [] as UserBadgeAward[];
+    }
+    return (data ?? []) as UserBadgeAward[];
+  } catch (err) {
+    console.error("getBadgesForUsers unexpected error:", err);
+    return [] as UserBadgeAward[];
   }
 }

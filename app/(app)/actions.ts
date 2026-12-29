@@ -28,6 +28,8 @@ export async function addPopLog(
 
     const flavor = String(formData.get("flavor") || "").trim();
     const type = String(formData.get("type") || "").trim();
+    const locationRaw = String(formData.get("location") || "").trim();
+    const location = type === "Fountain" && locationRaw ? locationRaw : null;
     const crispy = Number(formData.get("crispy"));
     const syrup = Number(formData.get("syrup"));
     const hit = Number(formData.get("hit"));
@@ -37,6 +39,9 @@ export async function addPopLog(
     if (!flavor) return { ok: false, message: "Give your pop a flavor! 🥤" };
     if (!["Can", "Fountain", "Glass Bottle", "Plastic Bottle"].includes(type)) {
       return { ok: false, message: "Pick a pop type." };
+    }
+    if (location && location.length > 80) {
+      return { ok: false, message: "That spot name is a bit too long." };
     }
     for (const [name, val] of [
       ["crispy", crispy],
@@ -68,6 +73,7 @@ export async function addPopLog(
       squad_id: membership?.squad_id ?? null,
       flavor,
       type,
+      location,
       crispy,
       syrup,
       hit,

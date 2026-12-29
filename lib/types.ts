@@ -12,6 +12,11 @@ export type PopFlavor = {
   name: string;
 };
 
+export type FountainSpot = {
+  id: string;
+  name: string;
+};
+
 export type PopLog = {
   id: string;
   user_id: string;
@@ -20,6 +25,8 @@ export type PopLog = {
   flavor: string;
   flavor_id: string | null;
   type: PopType;
+  location: string | null;
+  location_id: string | null;
   crispy: number;
   syrup: number;
   hit: number;
@@ -33,4 +40,12 @@ export type SquadMember = {
   user_id: string;
   joined_at: string;
   profiles: Profile;
+};
+
+export type UserBadgeAward = {
+  user_id: string;
+  badge_id: string;
+  count: number;
+  first_earned_at: string;
+  updated_at: string;
 };

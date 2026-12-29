@@ -1,12 +1,12 @@
 import { connection } from "next/server";
-import { getMySquad, getSquadPopLogs, getMyPopLogs } from "@/lib/data";
+import { getMySquad, getSquadPopLogs, getMyPopLogs, getBadgesForUsers } from "@/lib/data";
 import { StatsView } from "@/components/stats/stats-view";
-import type { PopLog, Profile, SquadMember } from "@/lib/types";
+import type { PopLog, Profile, SquadMember, UserBadgeAward } from "@/lib/types";
 
 export const instant = false;
 
 type StatsData =
-  | { ok: true; profile: Profile; members: SquadMember[]; logs: PopLog[] }
+  | { ok: true; profile: Profile; members: SquadMember[]; logs: PopLog[]; badges: UserBadgeAward[] }
   | { ok: false; message: string };
 
 async function loadStatsData(): Promise<StatsData> {
@@ -16,7 +16,9 @@ async function loadStatsData(): Promise<StatsData> {
     if (!ctx) return { ok: false, message: "Could not load your profile. Try refreshing." };
     const { profile, squadId, members } = ctx;
     const logs: PopLog[] = squadId ? await getSquadPopLogs(squadId) : await getMyPopLogs(profile.id);
-    return { ok: true, profile, members, logs };
+    const peopleIds = members.length > 0 ? members.map((m) => m.user_id) : [profile.id];
+    const badges = await getBadgesForUsers(peopleIds);
+    return { ok: true, profile, members, logs, badges };
   } catch (err) {
     console.error("StatsPage load error:", err);
     return { ok: false, message: err instanceof Error ? err.message : "Unknown error" };
@@ -35,9 +37,9 @@ export default async function StatsPage() {
     );
   }
 
-  const { profile, members, logs } = data;
+  const { profile, members, logs, badges } = data;
   const people: Profile[] = members.length > 0 ? members.map((m) => m.profiles) : [profile];
   people.sort((a, b) => (a.id === profile.id ? -1 : b.id === profile.id ? 1 : 0));
 
-  return <StatsView profile={profile} people={people} logs={logs} />;
+  return <StatsView profile={profile} people={people} logs={logs} badges={badges} />;
 }

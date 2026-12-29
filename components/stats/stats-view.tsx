@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { computeStats } from "@/lib/stats";
-import type { PopLog, Profile } from "@/lib/types";
+import { BADGES, computeBadgeCounts } from "@/lib/badges";
+import type { PopLog, Profile, UserBadgeAward } from "@/lib/types";
 
 type Tab = "highlights" | "ratings" | "calendar";
 
@@ -29,17 +30,292 @@ function StatCard({
   );
 }
 
+function badgeCounterLabel(badgeId: string, count: number): string {
+  if (badgeId === "double-digits") return String(count * 10);
+  if (badgeId === "century-club") return String(count * 100);
+  if (badgeId === "dry-spell" || badgeId === "the-drought") return String(count);
+  return `x${count}`;
+}
+
+function badgeProgressText(badgeId: string, count: number): string {
+  if (badgeId === "double-digits") return `${count * 10} pops`;
+  if (badgeId === "century-club") return `${count * 100} pops`;
+  if (badgeId === "dry-spell" || badgeId === "the-drought") return `${count} day${count === 1 ? "" : "s"}`;
+  return `Earned ${count} time${count === 1 ? "" : "s"}`;
+}
+
+function formatBadgeDate(iso: string): string {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const time = d
+    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    .toLowerCase()
+    .replace(" ", "");
+  return `${date} at ${time}`;
+}
+
+function BadgeRow({
+  awards,
+  useMock,
+  isMe,
+}: {
+  awards: Record<string, { count: number; earnedAt: string | null }>;
+  useMock: boolean;
+  isMe: boolean;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+
+  // Mock preview: show a few earned + rest locked so the row feels alive.
+  const mockAwards: Record<string, { count: number; earnedAt: string | null }> = isMe
+    ? {
+        "first-fizz": { count: 1, earnedAt: "2026-12-20T12:00:00Z" },
+        "the-trifecta": { count: 1, earnedAt: "2026-12-22T12:00:00Z" },
+        "double-digits": { count: 2, earnedAt: "2026-12-28T12:00:00Z" },
+        "night-owl": { count: 1, earnedAt: "2026-12-24T12:00:00Z" },
+        "bestie-bubbles": { count: 1, earnedAt: "2026-12-26T12:00:00Z" },
+      }
+    : {
+        "first-fizz": { count: 1, earnedAt: "2026-12-21T12:00:00Z" },
+        "sugar-rush": { count: 1, earnedAt: "2026-12-25T12:00:00Z" },
+        "the-streak": { count: 1, earnedAt: "2026-12-23T12:00:00Z" },
+      };
+
+  const effective = useMock ? mockAwards : awards;
+  const selectedDef = selected ? BADGES.find((b) => b.id === selected) ?? null : null;
+  const selectedInfo = selected ? effective[selected] : null;
+  const selectedCount = selectedInfo?.count ?? 0;
+  const selectedEarnedAt = selectedInfo?.earnedAt ?? null;
+
+  const sortedBadges = [...BADGES].sort((a, b) => {
+    const aInfo = effective[a.id];
+    const bInfo = effective[b.id];
+    const aEarned = (aInfo?.count ?? 0) > 0;
+    const bEarned = (bInfo?.count ?? 0) > 0;
+    if (aEarned !== bEarned) return aEarned ? -1 : 1;
+    if (aEarned && bEarned) {
+      const aTime = aInfo?.earnedAt ? new Date(aInfo.earnedAt).getTime() : 0;
+      const bTime = bInfo?.earnedAt ? new Date(bInfo.earnedAt).getTime() : 0;
+      if (aTime !== bTime) return bTime - aTime; // most recent first
+    }
+    return a.name.localeCompare(b.name);
+  });
+
+  return (
+    <div className="mt-4">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">badges</p>
+        {useMock && <p className="text-[10px] font-semibold text-muted">(mock preview)</p>}
+      </div>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-2 pb-2 pt-2">
+        {sortedBadges.map((badge) => {
+          const info = effective[badge.id];
+          const rawCount = info?.count ?? 0;
+          const count = badge.maxCount === null ? rawCount : Math.min(badge.maxCount, rawCount);
+          const earned = count > 0;
+          return (
+            <button
+              key={badge.id}
+              type="button"
+              onClick={() => setSelected((cur) => (cur === badge.id ? null : badge.id))}
+              className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border text-2xl transition ${
+                earned
+                  ? "border-pink/40 bg-pink-soft/70 shadow-sm"
+                  : "border-card-border bg-gray-100/80 grayscale opacity-60"
+              } ${selected === badge.id ? "ring-2 ring-pink/50" : ""}`}
+              aria-label={`${badge.name} badge`}
+              title={badge.name}
+            >
+              <span aria-hidden="true">{badge.emoji}</span>
+              {badge.maxCount !== 1 && count >= 2 && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-pink px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow">
+                  {badgeCounterLabel(badge.id, count)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedDef && (
+        <div className="mt-2 rounded-2xl border border-card-border bg-pink-soft/40 px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-extrabold text-foreground">
+                <span className="mr-1">{selectedDef.emoji}</span>
+                {selectedDef.name}
+                {selectedCount > 0 && selectedDef.maxCount !== 1 && (
+                  <span className="ml-2 text-xs font-bold text-pink-dark">
+                    {badgeProgressText(selectedDef.id, selectedCount)}
+                  </span>
+                )}
+                {selectedCount > 0 && selectedDef.maxCount === 1 && (
+                  <span className="ml-2 text-xs font-bold text-mint-dark">earned!</span>
+                )}
+              </p>
+              {selectedCount > 0 ? (
+                <div className="mt-1">
+                  <p className="text-xs font-semibold text-pink-dark">
+                    {selectedEarnedAt ? `Unlocked: ${formatBadgeDate(selectedEarnedAt)}` : "Unlocked!"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">{selectedDef.description}</p>
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-muted">how to unlock: {selectedDef.description}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="shrink-0 rounded-full px-2 py-1 text-xs font-bold text-muted hover:bg-white/70"
+              aria-label="close"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type SmartInsight = { id: string; text: string; score: number };
+
+function buildSmartInsights(logs: PopLog[]): SmartInsight[] {
+  const insights: SmartInsight[] = [];
+  if (logs.length === 0) return insights;
+
+  const avg = (nums: number[]) => nums.reduce((s, n) => s + n, 0) / nums.length;
+
+  // A: Vessel verdict (type vs hit)
+  const typeGroups: Record<string, number[]> = { can: [], fountain: [], bottle: [] };
+  for (const l of logs) {
+    if (l.type === "Can") typeGroups.can.push(l.hit);
+    else if (l.type === "Fountain") typeGroups.fountain.push(l.hit);
+    else if (l.type === "Glass Bottle" || l.type === "Plastic Bottle") typeGroups.bottle.push(l.hit);
+  }
+  const typeLabel: Record<string, string> = { can: "can pops", fountain: "fountain pops", bottle: "bottled pops" };
+  const typeStats = Object.entries(typeGroups)
+    .filter(([, vals]) => vals.length >= 2)
+    .map(([key, vals]) => ({ label: typeLabel[key], avgHit: avg(vals), count: vals.length }))
+    .sort((a, b) => b.avgHit - a.avgHit);
+  if (typeStats.length >= 2) {
+    const [best, second] = typeStats;
+    const margin = best.avgHit - second.avgHit;
+    if (margin >= 0.5) {
+      insights.push({
+        id: "vessel",
+        text: `${best.label} hit harder for you! (avg ${best.avgHit.toFixed(1)} hit)`,
+        score: 2 + margin,
+      });
+    }
+  }
+
+  // B: Golden hour (time of day vs hit)
+  const timeGroups: Record<string, number[]> = { morning: [], afternoon: [], night: [] };
+  for (const l of logs) {
+    const h = new Date(l.drank_at).getHours();
+    if (h < 10) timeGroups.morning.push(l.hit);
+    else if (h < 17) timeGroups.afternoon.push(l.hit);
+    else timeGroups.night.push(l.hit);
+  }
+  const timeStats = Object.entries(timeGroups)
+    .filter(([, vals]) => vals.length >= 2)
+    .map(([label, vals]) => ({ label, avgHit: avg(vals), count: vals.length }))
+    .sort((a, b) => b.avgHit - a.avgHit);
+  if (timeStats.length >= 2) {
+    const [best, second] = timeStats;
+    const margin = best.avgHit - second.avgHit;
+    if (margin >= 0.5) {
+      insights.push({
+        id: "golden-hour",
+        text: `your pops taste best in the ${best.label}. (avg ${best.avgHit.toFixed(1)} hit)`,
+        score: 1.8 + margin,
+      });
+    }
+  }
+
+  // C: Happy place (location vs hit)
+  const byLocation = new Map<string, { name: string; hits: number[] }>();
+  for (const l of logs) {
+    const name = l.location?.trim();
+    if (!name) continue;
+    const key = (l.location_id ?? name.toLowerCase()).toString().toLowerCase();
+    const prev = byLocation.get(key);
+    if (prev) prev.hits.push(l.hit);
+    else byLocation.set(key, { name, hits: [l.hit] });
+  }
+  const locStats = [...byLocation.values()]
+    .filter((v) => v.hits.length >= 2)
+    .map((v) => ({ name: v.name, avgHit: avg(v.hits), count: v.hits.length }))
+    .sort((a, b) => b.avgHit - a.avgHit || b.count - a.count);
+  if (locStats.length > 0) {
+    const best = locStats[0];
+    insights.push({
+      id: "happy-place",
+      text: `${best.name.toLowerCase()} is your lucky spot! (avg ${best.avgHit.toFixed(1)} hit)`,
+      score: 1.5 + (best.avgHit - 7) * 0.2 + Math.min(best.count, 5) * 0.05,
+    });
+  }
+
+  // D: Crispy vs Syrup
+  if (logs.length >= 3) {
+    const avgCrispy = avg(logs.map((l) => l.crispy));
+    const avgSyrup = avg(logs.map((l) => l.syrup));
+    const diff = avgCrispy - avgSyrup;
+    if (Math.abs(diff) < 0.5) {
+      insights.push({
+        id: "balance",
+        text: "you like a perfect balance! ⚖️",
+        score: 1.2 + (0.5 - Math.abs(diff)),
+      });
+    } else if (diff > 0) {
+      insights.push({
+        id: "crispy",
+        text: "you're all about that crispy crunch! ✨",
+        score: 1.2 + Math.min(diff, 3) * 0.2,
+      });
+    } else {
+      insights.push({
+        id: "syrup",
+        text: "you've got a sweet tooth! 🍭",
+        score: 1.2 + Math.min(Math.abs(diff), 3) * 0.2,
+      });
+    }
+  }
+
+  return insights.sort((a, b) => b.score - a.score).slice(0, 2);
+}
+
 function PersonHighlights({
   profile,
   logs,
   isMe,
+  allLogs,
+  badges,
 }: {
   profile: Profile;
   logs: PopLog[];
   isMe: boolean;
+  allLogs: PopLog[];
+  badges: UserBadgeAward[];
 }) {
   const stats = computeStats(logs);
   const useMock = stats.totalPops === 0;
+
+  const computed = computeBadgeCounts(profile.id, logs, allLogs);
+  const stored: Record<string, { count: number; earnedAt: string }> = {};
+  for (const b of badges) {
+    if (b.user_id === profile.id) {
+      stored[b.badge_id] = { count: b.count, earnedAt: b.updated_at || b.first_earned_at };
+    }
+  }
+  const awardMap: Record<string, { count: number; earnedAt: string | null }> = {};
+  for (const def of BADGES) {
+    const c = computed[def.id] ?? 0;
+    const s = stored[def.id];
+    // Use computed as source of truth (rules may change); keep stored date if present.
+    awardMap[def.id] = { count: c, earnedAt: s?.earnedAt ?? null };
+  }
 
   const mock = isMe
     ? {
@@ -52,6 +328,8 @@ function PersonHighlights({
         topDaySub: "fri (6) · sat (5) · sun (4)",
         topTime: "2:00 pm",
         topTimeSub: "2 pm (7) · 8 pm (5) · 12 pm (4)",
+        bestSpot: "mcdonald's",
+        bestSpotSub: "avg hit 9.2 · 4 pops",
       }
     : {
         totalPops: 18,
@@ -63,7 +341,15 @@ function PersonHighlights({
         topDaySub: "sat (5) · fri (4) · wed (3)",
         topTime: "7:00 pm",
         topTimeSub: "7 pm (5) · 1 pm (4) · 9 pm (3)",
+        bestSpot: "culver's",
+        bestSpotSub: "avg hit 8.8 · 3 pops",
       };
+
+  const insights = buildSmartInsights(logs);
+  const mockInsights = isMe
+    ? ["fountain pops hit harder for you! (avg 8.5 hit)", "you're all about that crispy crunch! ✨"]
+    : ["your pops taste best in the afternoon. (avg 8.2 hit)", "mcdonald's is your lucky spot! (avg 9.0 hit)"];
+  const shownInsights = useMock ? mockInsights : insights.map((i) => i.text);
 
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
@@ -81,6 +367,8 @@ function PersonHighlights({
           </p>
         </div>
       </div>
+
+      <BadgeRow awards={awardMap} useMock={useMock} isMe={isMe} />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -119,6 +407,35 @@ function PersonHighlights({
                 : "based on log time for now"
           }
         />
+        {(useMock || stats.bestSpot) && (
+          <StatCard
+            emoji="⛲"
+            label="best spot"
+            value={useMock ? mock.bestSpot : stats.bestSpot!.name}
+            sub={
+              useMock
+                ? mock.bestSpotSub
+                : `avg hit ${stats.bestSpot!.avgHit.toFixed(1)} · ${stats.bestSpot!.count} pop${stats.bestSpot!.count === 1 ? "" : "s"}`
+            }
+          />
+        )}
+      </div>
+
+      <div className="mt-5 rounded-2xl border border-card-border bg-pink-soft/30 p-4">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">💡 smart insights</p>
+        {shownInsights.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-2">
+            {shownInsights.map((text, i) => (
+              <p key={i} className="text-sm text-foreground">
+                <span className="mr-2 text-pink">•</span>
+                {text}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted">log a few more pops to unlock your insights! 🥤</p>
+        )}
+        {useMock && <p className="mt-3 text-[10px] font-semibold text-muted">(mock preview)</p>}
       </div>
     </section>
   );
@@ -565,10 +882,12 @@ export function StatsView({
   profile,
   people,
   logs,
+  badges,
 }: {
   profile: Profile;
   people: Profile[];
   logs: PopLog[];
+  badges: UserBadgeAward[];
 }) {
   const [tab, setTab] = useState<Tab>("highlights");
   const [monthCursor, setMonthCursor] = useState(() => {
@@ -629,6 +948,8 @@ export function StatsView({
               key={p.id}
               profile={p}
               logs={logs.filter((l) => l.user_id === p.id)}
+              allLogs={logs}
+              badges={badges}
               isMe={p.id === profile.id}
             />
           ))}

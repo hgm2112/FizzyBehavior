@@ -3,8 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { BADGES, computeBadgeCounts, diffBadgeAwards } from "@/lib/badges";
+import type { PopLog } from "@/lib/types";
 
 type FlavorOption = {
+  id: string;
+  name: string;
+};
+
+type SpotOption = {
   id: string;
   name: string;
 };
@@ -15,6 +22,7 @@ export function PopForm({
   userId: string;
 }) {
   const router = useRouter();
+  const [type, setType] = useState("Can");
   const [crispy, setCrispy] = useState(7);
   const [syrup, setSyrup] = useState(7);
   const [hit, setHit] = useState(7);
@@ -30,46 +38,81 @@ export function PopForm({
   const [selectedFlavor, setSelectedFlavor] = useState<FlavorOption | null>(null);
   const [flavorOpen, setFlavorOpen] = useState(false);
   const [addingFlavor, setAddingFlavor] = useState(false);
+  const [spots, setSpots] = useState<SpotOption[]>([]);
+  const [recentSpots, setRecentSpots] = useState<SpotOption[]>([]);
+  const [spotQuery, setSpotQuery] = useState("");
+  const [selectedSpot, setSelectedSpot] = useState<SpotOption | null>(null);
+  const [spotOpen, setSpotOpen] = useState(false);
+  const [addingSpot, setAddingSpot] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const flavorBoxRef = useRef<HTMLDivElement>(null);
+  const spotBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    async function loadFlavors() {
+    async function loadOptions() {
       const supabase = createClient();
 
-      const [{ data: allFlavors }, { data: recentLogs }] = await Promise.all([
+      const [{ data: allFlavors }, { data: recentLogs }, { data: allSpots }] = await Promise.all([
         supabase.from("pop_flavors").select("id, name").order("name", { ascending: true }),
         supabase
           .from("pop_logs")
-          .select("flavor_id, flavor, drank_at")
+          .select("flavor_id, flavor, location_id, location, type, drank_at")
           .eq("user_id", userId)
           .order("drank_at", { ascending: false })
-          .limit(20),
+          .limit(40),
+        supabase.from("fountain_spots").select("id, name").order("name", { ascending: true }),
       ]);
 
       if (cancelled) return;
 
       const all = (allFlavors ?? []) as FlavorOption[];
+      const allSpotOptions = (allSpots ?? []) as SpotOption[];
       setFlavors(all);
+      setSpots(allSpotOptions);
 
       const seen = new Set<string>();
       const recents: FlavorOption[] = [];
-      for (const row of (recentLogs ?? []) as Array<{ flavor_id: string | null; flavor: string | null }>) {
+      const seenSpots = new Set<string>();
+      const recentSpotList: SpotOption[] = [];
+      for (const row of (recentLogs ?? []) as Array<{
+        flavor_id: string | null;
+        flavor: string | null;
+        location_id: string | null;
+        location: string | null;
+        type: string | null;
+      }>) {
         const name = row.flavor?.trim();
-        if (!name) continue;
-        const key = name.toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const match = all.find((f) => f.name.toLowerCase() === key);
-        if (match) recents.push(match);
-        else if (row.flavor_id) recents.push({ id: row.flavor_id, name });
-        if (recents.length >= 5) break;
+        if (name) {
+          const key = name.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            const match = all.find((f) => f.name.toLowerCase() === key);
+            if (match) recents.push(match);
+            else if (row.flavor_id) recents.push({ id: row.flavor_id, name });
+          }
+        }
+
+        if (row.type === "Fountain") {
+          const spotName = row.location?.trim();
+          if (spotName) {
+            const spotKey = spotName.toLowerCase();
+            if (!seenSpots.has(spotKey)) {
+              seenSpots.add(spotKey);
+              const match = allSpotOptions.find((s) => s.name.toLowerCase() === spotKey);
+              if (match) recentSpotList.push(match);
+              else if (row.location_id) recentSpotList.push({ id: row.location_id, name: spotName });
+            }
+          }
+        }
+
+        if (recents.length >= 5 && recentSpotList.length >= 5) break;
       }
-      setRecentFlavors(recents);
+      setRecentFlavors(recents.slice(0, 5));
+      setRecentSpots(recentSpotList.slice(0, 5));
     }
-    loadFlavors();
+    loadOptions();
     return () => {
       cancelled = true;
     };
@@ -79,6 +122,9 @@ export function PopForm({
     function onPointerDown(e: MouseEvent) {
       if (!flavorBoxRef.current?.contains(e.target as Node)) {
         setFlavorOpen(false);
+      }
+      if (!spotBoxRef.current?.contains(e.target as Node)) {
+        setSpotOpen(false);
       }
     }
     document.addEventListener("mousedown", onPointerDown);
@@ -108,6 +154,73 @@ export function PopForm({
     flavorQuery.trim().length > 0 &&
     !exactMatch &&
     (!selectedFlavor || selectedFlavor.name.toLowerCase() !== flavorQuery.trim().toLowerCase());
+
+  const filteredSpots = useMemo(() => {
+    const q = spotQuery.trim().toLowerCase();
+    const base = q ? spots.filter((s) => s.name.toLowerCase().includes(q)) : spots;
+    if (!q) {
+      const recentIds = new Set(recentSpots.map((s) => s.id));
+      const rest = base.filter((s) => !recentIds.has(s.id));
+      return [...recentSpots, ...rest];
+    }
+    return base;
+  }, [spots, spotQuery, recentSpots]);
+
+  const exactSpotMatch = useMemo(() => {
+    const q = spotQuery.trim().toLowerCase();
+    if (!q) return null;
+    return spots.find((s) => s.name.toLowerCase() === q) ?? null;
+  }, [spots, spotQuery]);
+
+  const showAddNewSpot =
+    spotQuery.trim().length > 0 &&
+    !exactSpotMatch &&
+    (!selectedSpot || selectedSpot.name.toLowerCase() !== spotQuery.trim().toLowerCase());
+
+  async function handleAddSpot() {
+    const name = spotQuery.trim().replace(/\s+/g, " ");
+    if (!name) return;
+    setAddingSpot(true);
+    setMessage(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("fountain_spots")
+        .insert({ name })
+        .select("id, name")
+        .single();
+
+      if (error) {
+        const { data: existing } = await supabase
+          .from("fountain_spots")
+          .select("id, name")
+          .ilike("name", name)
+          .limit(1)
+          .maybeSingle();
+        if (existing) {
+          const found = existing as SpotOption;
+          setSpots((prev) => {
+            if (prev.some((s) => s.id === found.id)) return prev;
+            return [...prev, found].sort((a, b) => a.name.localeCompare(b.name));
+          });
+          setSelectedSpot(found);
+          setSpotQuery(found.name);
+          setSpotOpen(false);
+          return;
+        }
+        setMessage({ ok: false, text: error.message });
+        return;
+      }
+
+      const created = data as SpotOption;
+      setSpots((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setSelectedSpot(created);
+      setSpotQuery(created.name);
+      setSpotOpen(false);
+    } finally {
+      setAddingSpot(false);
+    }
+  }
 
   async function handleAddFlavor() {
     const name = flavorQuery.trim().replace(/\s+/g, " ");
@@ -185,7 +298,7 @@ export function PopForm({
     setPending(true);
     try {
       const form = new FormData(e.currentTarget);
-      const type = String(form.get("type") || "").trim();
+      const typeVal = String(form.get("type") || "").trim();
       const crispyVal = Number(form.get("crispy"));
       const syrupVal = Number(form.get("syrup"));
       const hitVal = Number(form.get("hit"));
@@ -196,10 +309,24 @@ export function PopForm({
         setMessage({ ok: false, text: "Pick a flavor from the list (or add a new one). 🥤" });
         return;
       }
-      if (!["Can", "Fountain", "Glass Bottle", "Plastic Bottle"].includes(type)) {
+      if (!["Can", "Fountain", "Glass Bottle", "Plastic Bottle"].includes(typeVal)) {
         setMessage({ ok: false, text: "Pick a pop type." });
         return;
       }
+
+      const spotQueryTrimmed = spotQuery.trim();
+      const resolvedSpot =
+        typeVal === "Fountain"
+          ? selectedSpot ??
+            (spotQueryTrimmed
+              ? spots.find((s) => s.name.toLowerCase() === spotQueryTrimmed.toLowerCase()) ?? null
+              : null)
+          : null;
+      if (typeVal === "Fountain" && spotQueryTrimmed && !resolvedSpot) {
+        setMessage({ ok: false, text: "Pick a fountain spot from the list (or add a new one). ⛲" });
+        return;
+      }
+
       for (const [name, val] of [["crispy", crispyVal], ["syrup", syrupVal], ["hit", hitVal]] as const) {
         if (!Number.isInteger(val) || val < 1 || val > 10) {
           setMessage({ ok: false, text: `${name} must be between 1 and 10.` });
@@ -228,25 +355,127 @@ export function PopForm({
         return;
       }
 
-      const { error } = await supabase.from("pop_logs").insert({
-        user_id: user.id,
-        squad_id: membership?.squad_id ?? null,
-        flavor: selectedFlavor.name,
-        flavor_id: selectedFlavor.id,
-        type,
-        crispy: crispyVal,
-        syrup: syrupVal,
-        hit: hitVal,
-        image_url: finalImageUrl,
-        drank_at: new Date().toISOString(),
-      });
+      const { data: inserted, error } = await supabase
+        .from("pop_logs")
+        .insert({
+          user_id: user.id,
+          squad_id: membership?.squad_id ?? null,
+          flavor: selectedFlavor.name,
+          flavor_id: selectedFlavor.id,
+          type: typeVal,
+          location: resolvedSpot?.name ?? null,
+          location_id: resolvedSpot?.id ?? null,
+          crispy: crispyVal,
+          syrup: syrupVal,
+          hit: hitVal,
+          image_url: finalImageUrl,
+          drank_at: new Date().toISOString(),
+        })
+        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+        .single();
 
       if (error) {
         setMessage({ ok: false, text: error.message });
         return;
       }
 
+      // Badge check (cute + quick)
+      let celebration: string | null = null;
+      try {
+        const insertedLog = inserted as unknown as PopLog;
+        const myLogsRes = await supabase
+          .from("pop_logs")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+          .eq("user_id", user.id)
+          .order("drank_at", { ascending: false })
+          .limit(500);
+
+        const squadLogsRes = membership?.squad_id
+          ? await supabase
+              .from("pop_logs")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+              .eq("squad_id", membership.squad_id)
+              .order("drank_at", { ascending: false })
+              .limit(1000)
+          : null;
+
+        const myBadgesRes = await supabase
+          .from("user_badges")
+          .select("user_id, badge_id, count, first_earned_at, updated_at")
+          .eq("user_id", user.id);
+
+        const myLogs = ((myLogsRes.data ?? []) as unknown as PopLog[]);
+        const squadLogs = ((squadLogsRes?.data ?? myLogs) as unknown as PopLog[]);
+        const existing: Record<string, number> = {};
+        for (const row of (myBadgesRes.data ?? []) as Array<{ badge_id: string; count: number }>) {
+          existing[row.badge_id] = row.count;
+        }
+
+        const targets = computeBadgeCounts(user.id, myLogs, squadLogs);
+        const unlocked = diffBadgeAwards(targets, existing);
+
+        for (const u of unlocked) {
+          const def = BADGES.find((b) => b.id === u.id);
+          let toGive = u.count - u.previous;
+          // If somehow behind by multiple, award the difference.
+          while (toGive > 0) {
+            await supabase.rpc("award_badge", {
+              p_user_id: user.id,
+              p_badge_id: u.id,
+              p_max_count: def?.maxCount ?? null,
+            });
+            toGive--;
+          }
+        }
+
+        // Bestie bubbles: also award matched squad mates for this new log.
+        if (membership?.squad_id && insertedLog) {
+          const newTime = new Date(insertedLog.drank_at).getTime();
+          const mates = squadLogs.filter((l) => l.user_id !== user.id);
+          const matchedMateIds = Array.from(
+            new Set(
+              mates
+                .filter((m) => Math.abs(new Date(m.drank_at).getTime() - newTime) <= 5 * 60 * 1000)
+                .map((m) => m.user_id),
+            ),
+          );
+
+          for (const mateId of matchedMateIds) {
+            const mateLogs = squadLogs.filter((l) => l.user_id === mateId);
+            const mateTargets = computeBadgeCounts(mateId, mateLogs, squadLogs);
+            const mateTarget = mateTargets["bestie-bubbles"] ?? 0;
+            const { data: mateBadge } = await supabase
+              .from("user_badges")
+              .select("count")
+              .eq("user_id", mateId)
+              .eq("badge_id", "bestie-bubbles")
+              .maybeSingle();
+            const mateExisting = (mateBadge?.count as number | undefined) ?? 0;
+            let toGive = Math.max(0, mateTarget - mateExisting);
+            while (toGive > 0) {
+              await supabase.rpc("award_badge", {
+                p_user_id: mateId,
+                p_badge_id: "bestie-bubbles",
+                p_max_count: null,
+              });
+              toGive--;
+            }
+          }
+        }
+
+        if (unlocked.length > 0) {
+          const first = BADGES.find((b) => b.id === unlocked[0].id);
+          if (first) {
+            const extra = unlocked.length > 1 ? ` (+${unlocked.length - 1} more!)` : "";
+            celebration = `badge unlocked: ${first.name}! ${first.emoji}${extra}`;
+          }
+        }
+      } catch (badgeErr) {
+        console.error("badge check error:", badgeErr);
+      }
+
       formRef.current?.reset();
+      setType("Can");
       setCrispy(7);
       setSyrup(7);
       setHit(7);
@@ -256,13 +485,25 @@ export function PopForm({
       setSelectedFlavor(null);
       setFlavorQuery("");
       setFlavorOpen(false);
-      // Add used flavor to recents locally.
+      setSelectedSpot(null);
+      setSpotQuery("");
+      setSpotOpen(false);
+      // Add used flavor/spot to recents locally.
       setRecentFlavors((prev) => {
         const without = prev.filter((f) => f.id !== selectedFlavor.id);
         return [selectedFlavor, ...without].slice(0, 5);
       });
+      if (resolvedSpot) {
+        setRecentSpots((prev) => {
+          const without = prev.filter((s) => s.id !== resolvedSpot.id);
+          return [resolvedSpot, ...without].slice(0, 5);
+        });
+      }
       if (fileRef.current) fileRef.current.value = "";
-      setMessage({ ok: true, text: "Pop logged! 🫧" });
+      setMessage({
+        ok: true,
+        text: celebration ? `Pop logged! 🫧 ${celebration}` : "Pop logged! 🫧",
+      });
       router.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong saving your pop.";
@@ -370,8 +611,17 @@ export function PopForm({
           type
           <select
             name="type"
+            value={type}
+            onChange={(e) => {
+              const next = e.target.value;
+              setType(next);
+              if (next !== "Fountain") {
+                setSelectedSpot(null);
+                setSpotQuery("");
+                setSpotOpen(false);
+              }
+            }}
             className="rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
-            defaultValue="Can"
           >
             <option value="Can">Can 🥫</option>
             <option value="Fountain">Fountain ⛲</option>
@@ -379,6 +629,89 @@ export function PopForm({
             <option value="Plastic Bottle">Plastic Bottle 🧴</option>
           </select>
         </label>
+
+        {type === "Fountain" && (
+          <div className="flex flex-col gap-1 text-sm font-semibold" ref={spotBoxRef}>
+            <span>where&apos;d you get it?</span>
+            <div className="relative">
+              <input
+                value={spotQuery}
+                onChange={(e) => {
+                  setSpotQuery(e.target.value);
+                  setSelectedSpot(null);
+                  setSpotOpen(true);
+                }}
+                onFocus={() => setSpotOpen(true)}
+                placeholder="search a spot..."
+                className="w-full rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
+                autoComplete="off"
+              />
+              {selectedSpot && (
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-mint-dark">
+                  selected ✓
+                </span>
+              )}
+
+              {spotOpen && (
+                <div className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-2xl border border-card-border bg-white p-2 shadow-lg">
+                  {spotQuery.trim() === "" && recentSpots.length > 0 && (
+                    <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+                      your recent spots
+                    </p>
+                  )}
+                  {filteredSpots.length === 0 && !showAddNewSpot && (
+                    <p className="px-3 py-2 text-sm text-muted">no spots found.</p>
+                  )}
+                  {filteredSpots.map((spot, index) => {
+                    const showRecentDivider =
+                      spotQuery.trim() === "" &&
+                      recentSpots.length > 0 &&
+                      index === recentSpots.length &&
+                      filteredSpots.length > recentSpots.length;
+                    return (
+                      <div key={spot.id}>
+                        {showRecentDivider && (
+                          <p className="mt-1 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+                            all spots
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setSelectedSpot(spot);
+                            setSpotQuery(spot.name);
+                            setSpotOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition hover:bg-pink-soft/60 ${
+                            selectedSpot?.id === spot.id ? "bg-pink-soft/60 font-bold text-pink-dark" : "text-foreground"
+                          }`}
+                        >
+                          <span>{spot.name.toLowerCase()}</span>
+                          {recentSpots.some((r) => r.id === spot.id) && spotQuery.trim() === "" && (
+                            <span className="text-[11px] font-semibold text-muted">recent</span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {showAddNewSpot && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={handleAddSpot}
+                      disabled={addingSpot}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl border border-dashed border-card-border px-3 py-2 text-left text-sm font-semibold text-pink-dark hover:bg-pink-soft/50 disabled:opacity-60"
+                    >
+                      {addingSpot ? "adding..." : `add "${spotQuery.trim()}" to the spot list?`}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <p className="text-xs font-normal text-muted">pick from the list so stats stay clean (optional).</p>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <ScaleInput
