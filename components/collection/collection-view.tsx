@@ -45,7 +45,7 @@ export function CollectionView({
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const { items, unlockedCount, useMock } = useMemo(() => {
+  const { items, unlockedCount } = useMemo(() => {
     const stats = new Map<
       string,
       { count: number; lastDrankAt: string | null; name: string; photos: string[] }
@@ -82,44 +82,14 @@ export function CollectionView({
       }
     }
 
-    let list = Array.from(stats.entries()).map(([key, s]) => ({
+    const list = Array.from(stats.entries()).map(([key, s]) => ({
       key,
       ...s,
       unlocked: s.count > 0,
       color: getFlavorColor(s.name),
     }));
 
-    let unlockedCount = list.filter((x) => x.unlocked).length;
-    let useMock = false;
-
-    // Mock preview when there are no real logs/unlocks yet.
-    if (unlockedCount === 0 && list.length > 0) {
-      useMock = true;
-      const mockCounts: Record<string, { count: number; daysAgo: number; photos?: string[] }> = {
-        "coke zero": { count: 12, daysAgo: 1, photos: ["/cokezero1.jpg"] },
-        "diet coke": { count: 7, daysAgo: 3 },
-        "dr pepper zero": { count: 4, daysAgo: 2 },
-        "sprite zero": { count: 2, daysAgo: 5 },
-        "fanta orange": { count: 1, daysAgo: 8 },
-        "root beer": { count: 1, daysAgo: 12 },
-      };
-      const now = new Date("2026-12-29T12:00:00Z").getTime();
-      list = list.map((item) => {
-        const mock = mockCounts[item.key];
-        if (mock) {
-          return {
-            ...item,
-            count: mock.count,
-            unlocked: true,
-            lastDrankAt: new Date(now - mock.daysAgo * 86400000).toISOString(),
-            color: getFlavorColor(item.name),
-            photos: mock.photos ?? item.photos,
-          };
-        }
-        return item;
-      });
-      unlockedCount = list.filter((x) => x.unlocked).length;
-    }
+    const unlockedCount = list.filter((x) => x.unlocked).length;
 
     list.sort((a, b) => {
       if (sort === "recent") {
@@ -141,7 +111,7 @@ export function CollectionView({
       return a.name.localeCompare(b.name);
     });
 
-    return { items: list, unlockedCount, useMock };
+    return { items: list, unlockedCount };
   }, [flavors, logs, sort]);
 
   const total = items.length;
@@ -183,7 +153,6 @@ export function CollectionView({
           <h1 className="mt-2 text-2xl font-extrabold text-foreground">pop collection</h1>
           <p className="mt-1 text-sm text-muted">
             {unlockedCount} / {total} flavors discovered 🥤
-            {useMock && <span className="ml-2 text-[11px] font-semibold text-muted">(mock preview)</span>}
           </p>
         </div>
       </div>

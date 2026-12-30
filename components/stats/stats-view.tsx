@@ -60,39 +60,19 @@ function formatBadgeDate(iso: string): string {
 
 function BadgeRow({
   awards,
-  useMock,
-  isMe,
 }: {
   awards: Record<string, { count: number; earnedAt: string | null }>;
-  useMock: boolean;
-  isMe: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
 
-  // Mock preview: show a few earned + rest locked so the row feels alive.
-  const mockAwards: Record<string, { count: number; earnedAt: string | null }> = isMe
-    ? {
-        "first-fizz": { count: 1, earnedAt: "2026-12-20T12:00:00Z" },
-        "the-trifecta": { count: 1, earnedAt: "2026-12-22T12:00:00Z" },
-        "double-digits": { count: 2, earnedAt: "2026-12-28T12:00:00Z" },
-        "night-owl": { count: 1, earnedAt: "2026-12-24T12:00:00Z" },
-        "bestie-bubbles": { count: 1, earnedAt: "2026-12-26T12:00:00Z" },
-      }
-    : {
-        "first-fizz": { count: 1, earnedAt: "2026-12-21T12:00:00Z" },
-        "sugar-rush": { count: 1, earnedAt: "2026-12-25T12:00:00Z" },
-        "the-streak": { count: 1, earnedAt: "2026-12-23T12:00:00Z" },
-      };
-
-  const effective = useMock ? mockAwards : awards;
   const selectedDef = selected ? BADGES.find((b) => b.id === selected) ?? null : null;
-  const selectedInfo = selected ? effective[selected] : null;
+  const selectedInfo = selected ? awards[selected] : null;
   const selectedCount = selectedInfo?.count ?? 0;
   const selectedEarnedAt = selectedInfo?.earnedAt ?? null;
 
   const sortedBadges = [...BADGES].sort((a, b) => {
-    const aInfo = effective[a.id];
-    const bInfo = effective[b.id];
+    const aInfo = awards[a.id];
+    const bInfo = awards[b.id];
     const aEarned = (aInfo?.count ?? 0) > 0;
     const bEarned = (bInfo?.count ?? 0) > 0;
     if (aEarned !== bEarned) return aEarned ? -1 : 1;
@@ -108,11 +88,10 @@ function BadgeRow({
     <div className="mt-4">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-xs font-bold uppercase tracking-wide text-muted">badges</p>
-        {useMock && <p className="text-[10px] font-semibold text-muted">(mock preview)</p>}
       </div>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-2 pb-2 pt-2">
         {sortedBadges.map((badge) => {
-          const info = effective[badge.id];
+          const info = awards[badge.id];
           const rawCount = info?.count ?? 0;
           const count = badge.maxCount === null ? rawCount : Math.min(badge.maxCount, rawCount);
           const earned = count > 0;
@@ -304,7 +283,6 @@ function PersonHighlights({
   badges: UserBadgeAward[];
 }) {
   const stats = computeStats(logs);
-  const useMock = stats.totalPops === 0;
 
   const computed = computeBadgeCounts(profile.id, logs, allLogs);
   const stored: Record<string, { count: number; earnedAt: string }> = {};
@@ -321,39 +299,7 @@ function PersonHighlights({
     awardMap[def.id] = { count: c, earnedAt: s?.earnedAt ?? null };
   }
 
-  const mock = isMe
-    ? {
-        totalPops: 24,
-        streak: "5 days",
-        streakSub: "days in a row with a pop",
-        favorite: "coke zero",
-        favoriteSub: "your #1 pick",
-        topDay: "friday",
-        topDaySub: "fri (6) · sat (5) · sun (4)",
-        topTime: "2:00 pm",
-        topTimeSub: "2 pm (7) · 8 pm (5) · 12 pm (4)",
-        bestSpot: "mcdonald's",
-        bestSpotSub: "avg hit 9.2 · 4 pops",
-      }
-    : {
-        totalPops: 18,
-        streak: "3 days",
-        streakSub: "days in a row with a pop",
-        favorite: "sprite zero",
-        favoriteSub: "your #1 pick",
-        topDay: "saturday",
-        topDaySub: "sat (5) · fri (4) · wed (3)",
-        topTime: "7:00 pm",
-        topTimeSub: "7 pm (5) · 1 pm (4) · 9 pm (3)",
-        bestSpot: "culver's",
-        bestSpotSub: "avg hit 8.8 · 3 pops",
-      };
-
-  const insights = buildSmartInsights(logs);
-  const mockInsights = isMe
-    ? ["fountain pops hit harder for you! (avg 8.5 hit)", "you're all about that crispy crunch! ✨"]
-    : ["your pops taste best in the afternoon. (avg 8.2 hit)", "mcdonald's is your lucky spot! (avg 9.0 hit)"];
-  const shownInsights = useMock ? mockInsights : insights.map((i) => i.text);
+  const insights = buildSmartInsights(logs).map((i) => i.text);
 
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
@@ -367,69 +313,61 @@ function PersonHighlights({
             {isMe && <span className="ml-2 text-sm font-semibold text-muted">(you)</span>}
           </h2>
           <p className="text-xs text-muted">
-            {useMock ? `${mock.totalPops} pops logged total (mock preview)` : `${stats.totalPops} pops logged total`}
+            {stats.totalPops} pop{stats.totalPops === 1 ? "" : "s"} logged total
           </p>
         </div>
       </div>
 
-      <BadgeRow awards={awardMap} useMock={useMock} isMe={isMe} />
+      <BadgeRow awards={awardMap} />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           emoji="🔥"
           label="streak"
-          value={useMock ? mock.streak : (stats.streak > 0 ? `${stats.streak} day${stats.streak === 1 ? "" : "s"}` : "no streak yet")}
-          sub={useMock ? mock.streakSub : "days in a row with a pop"}
+          value={stats.streak > 0 ? `${stats.streak} day${stats.streak === 1 ? "" : "s"}` : "no streak yet"}
+          sub="days in a row with a pop"
         />
         <StatCard
           emoji="💖"
           label="favorite pop"
-          value={useMock ? mock.favorite : (stats.favoritePop ?? "—")}
-          sub={useMock ? mock.favoriteSub : (stats.favoritePop ? "your #1 pick" : "log some pops first")}
+          value={stats.favoritePop ?? "—"}
+          sub={stats.favoritePop ? "your #1 pick" : "log some pops first"}
         />
         <StatCard
           emoji="📅"
           label="top days"
-          value={useMock ? mock.topDay : (stats.topDays.length > 0 ? stats.topDays[0].label : "—")}
+          value={stats.topDays.length > 0 ? stats.topDays[0].label : "—"}
           sub={
-            useMock
-              ? mock.topDaySub
-              : stats.topDays.length > 0
-                ? stats.topDays.map((d) => `${d.label.slice(0, 3)} (${d.count})`).join(" · ")
-                : "no data yet"
+            stats.topDays.length > 0
+              ? stats.topDays.map((d) => `${d.label.slice(0, 3)} (${d.count})`).join(" · ")
+              : "no data yet"
           }
         />
         <StatCard
           emoji="⏰"
           label="top time"
-          value={useMock ? mock.topTime : (stats.topTimes.length > 0 ? stats.topTimes[0].label : "—")}
+          value={stats.topTimes.length > 0 ? stats.topTimes[0].label : "—"}
           sub={
-            useMock
-              ? mock.topTimeSub
-              : stats.topTimes.length > 0
-                ? stats.topTimes.map((t) => `${t.label} (${t.count})`).join(" · ")
-                : "based on log time for now"
+            stats.topTimes.length > 0
+              ? stats.topTimes.map((t) => `${t.label} (${t.count})`).join(" · ")
+              : "based on log time for now"
           }
         />
-        {(useMock || stats.bestSpot) && (
+        {stats.bestSpot && (
           <StatCard
             emoji="⛲"
             label="best spot"
-            value={useMock ? mock.bestSpot : stats.bestSpot!.name}
-            sub={
-              useMock
-                ? mock.bestSpotSub
-                : `avg hit ${stats.bestSpot!.avgHit.toFixed(1)} · ${stats.bestSpot!.count} pop${stats.bestSpot!.count === 1 ? "" : "s"}`
-            }
+            value={stats.bestSpot.name}
+            sub={`avg hit ${stats.bestSpot.avgHit.toFixed(1)} · ${stats.bestSpot.count} pop${stats.bestSpot.count === 1 ? "" : "s"}`}
           />
         )}
       </div>
 
       <div className="mt-5 rounded-2xl border border-card-border bg-pink-soft/30 p-4">
         <p className="text-xs font-bold uppercase tracking-wide text-muted">💡 smart insights</p>
-        {shownInsights.length > 0 ? (
+        {insights.length > 0 ? (
           <div className="mt-3 flex flex-col gap-2">
-            {shownInsights.map((text, i) => (
+            {insights.map((text, i) => (
               <p key={i} className="text-sm text-foreground">
                 <span className="mr-2 text-pink">•</span>
                 {text}
@@ -439,7 +377,6 @@ function PersonHighlights({
         ) : (
           <p className="mt-2 text-sm text-muted">log a few more pops to unlock your insights! 🥤</p>
         )}
-        {useMock && <p className="mt-3 text-[10px] font-semibold text-muted">(mock preview)</p>}
       </div>
     </section>
   );
@@ -570,77 +507,89 @@ function PersonRatings({
   profile,
   isMe,
   hasSquad,
+  logs,
+  allLogs,
 }: {
   profile: Profile;
   isMe: boolean;
   hasSquad: boolean;
+  logs: PopLog[];
+  allLogs: PopLog[];
 }) {
-  // Mock preview data (real account/data not populated yet).
-  const mock = isMe
-    ? { crispy: 7.4, syrup: 6.2, hit: 8.1 }
-    : { crispy: 6.8, syrup: 7.5, hit: 7.9 };
+  const rated = logs.filter((l) => l.crispy != null && l.syrup != null && l.hit != null);
+  const avg = (arr: number[]) => (arr.length ? arr.reduce((s, n) => s + n, 0) / arr.length : 0);
+  const youAvg = {
+    crispy: avg(rated.map((l) => l.crispy)),
+    syrup: avg(rated.map((l) => l.syrup)),
+    hit: avg(rated.map((l) => l.hit)),
+  };
 
-  const trend: TrendPoint[] = isMe
-    ? [
-        { label: "mar 1", value: 6.5 },
-        { label: "mar 3", value: 7.0 },
-        { label: "mar 6", value: 8.0 },
-        { label: "mar 9", value: 7.5 },
-        { label: "mar 12", value: 8.5 },
-        { label: "mar 15", value: 7.8 },
-        { label: "mar 18", value: 9.0 },
-        { label: "mar 22", value: 8.2 },
-        { label: "mar 26", value: 8.8 },
-      ]
-    : [
-        { label: "mar 2", value: 7.0 },
-        { label: "mar 7", value: 7.8 },
-        { label: "mar 14", value: 8.1 },
-        { label: "mar 21", value: 7.4 },
-        { label: "mar 27", value: 8.0 },
-      ];
+  const trendMap = new Map<string, { label: string; total: number; count: number; t: number }>();
+  for (const l of [...rated].sort((a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime())) {
+    const d = new Date(l.drank_at);
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const label = d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
+    const prev = trendMap.get(key);
+    if (prev) { prev.total += l.hit; prev.count += 1; }
+    else trendMap.set(key, { label, total: l.hit, count: 1, t: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() });
+  }
+  const trend: TrendPoint[] = Array.from(trendMap.values())
+    .sort((a, b) => a.t - b.t)
+    .slice(-12)
+    .map((p) => ({ label: p.label, value: +(p.total / p.count).toFixed(1) }));
 
-  const squadTrend: TrendPoint[] = [
-    { label: "mar 1", value: 6.8 },
-    { label: "mar 3", value: 6.9 },
-    { label: "mar 6", value: 7.2 },
-    { label: "mar 9", value: 7.4 },
-    { label: "mar 12", value: 7.6 },
-    { label: "mar 15", value: 7.5 },
-    { label: "mar 18", value: 7.9 },
-    { label: "mar 22", value: 7.8 },
-    { label: "mar 26", value: 8.0 },
-  ];
+  const squadTrendMap = new Map<string, { label: string; total: number; count: number; t: number }>();
+  for (const l of allLogs
+    .filter((x) => x.crispy != null && x.syrup != null && x.hit != null)
+    .sort((a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime())) {
+    const d = new Date(l.drank_at);
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const label = d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
+    const prev = squadTrendMap.get(key);
+    if (prev) { prev.total += l.hit; prev.count += 1; }
+    else squadTrendMap.set(key, { label, total: l.hit, count: 1, t: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() });
+  }
+  const squadTrend: TrendPoint[] = Array.from(squadTrendMap.values())
+    .sort((a, b) => a.t - b.t)
+    .slice(-12)
+    .map((p) => ({ label: p.label, value: +(p.total / p.count).toFixed(1) }));
 
-  const topFlavors = isMe
-    ? [
-        { name: "dr pepper zero", score: 9.5 },
-        { name: "diet coke", score: 8.8 },
-        { name: "coke zero", score: 8.2 },
-      ]
-    : [
-        { name: "sprite zero", score: 9.1 },
-        { name: "fanta zero", score: 8.4 },
-        { name: "dr pepper zero", score: 7.9 },
-      ];
+  const byFlavor = new Map<string, { name: string; total: number; count: number }>();
+  for (const l of rated) {
+    const name = (l.flavor || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const prev = byFlavor.get(key);
+    if (prev) { prev.total += l.hit; prev.count += 1; }
+    else byFlavor.set(key, { name, total: l.hit, count: 1 });
+  }
+  const flavorScores = Array.from(byFlavor.values()).map((f) => ({ name: f.name.toLowerCase(), score: +(f.total / f.count).toFixed(1), count: f.count }));
+  const topFlavors = [...flavorScores].sort((a, b) => b.score - a.score || b.count - a.count).slice(0, 3);
+  const flops = [...flavorScores].sort((a, b) => a.score - b.score || b.count - a.count).slice(0, 3).filter((f) => f.score < 7);
 
-  const flops = isMe
-    ? [
-        { name: "diet mountain dew", score: 4.2 },
-        { name: "pepsi zero", score: 5.1 },
-        { name: "starry zero", score: 5.8 },
-      ]
-    : [
-        { name: "diet pepsi", score: 4.8 },
-        { name: "sunkist zero", score: 5.5 },
-      ];
+  const byType = new Map<string, { total: number; count: number }>();
+  for (const l of rated) {
+    const t = l.type || "Can";
+    const prev = byType.get(t);
+    if (prev) { prev.total += l.crispy; prev.count += 1; }
+    else byType.set(t, { total: l.crispy, count: 1 });
+  }
+  const typeMeta: Record<string, { emoji: string; label: string }> = {
+    Can: { emoji: "🥫", label: "cans" },
+    "Glass Bottle": { emoji: "🍾", label: "glass bottles" },
+    "Plastic Bottle": { emoji: "🧴", label: "plastic bottles" },
+    Fountain: { emoji: "⛲", label: "fountain" },
+  };
+  const typeWinner = Array.from(byType.entries())
+    .map(([type, v]) => ({ type, score: v.total / v.count, count: v.count }))
+    .sort((a, b) => b.score - a.score || b.count - a.count)[0];
 
-  const typeWinner = isMe
-    ? { emoji: "🥫", label: "cans", score: 8.2 }
-    : { emoji: "⛲", label: "fountain", score: 8.0 };
-
-  const squadAvg = { hit: 7.6, crispy: 7.1, syrup: 6.8 };
-  const youAvg = { hit: mock.hit, crispy: mock.crispy, syrup: mock.syrup };
+  const squadRated = allLogs.filter((l) => l.crispy != null && l.syrup != null && l.hit != null);
+  const squadAvg = {
+    crispy: avg(squadRated.map((l) => l.crispy)),
+    syrup: avg(squadRated.map((l) => l.syrup)),
+    hit: avg(squadRated.map((l) => l.hit)),
+  };
 
   const verdict =
     youAvg.hit - squadAvg.hit >= 0.3
@@ -660,17 +609,21 @@ function PersonRatings({
             {profile.display_name}
             {isMe && <span className="ml-2 text-sm font-semibold text-muted">(you)</span>}
           </h2>
-          <p className="text-xs text-muted">rating vibes (mock preview)</p>
+          <p className="text-xs text-muted">rating vibes</p>
         </div>
       </div>
 
       <div className="mt-5">
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your vibe</p>
-        <div className="grid grid-cols-3 gap-3">
-          <MiniStatCard label="avg crispy" value={mock.crispy.toFixed(1)} icon="✨" meter={mock.crispy} />
-          <MiniStatCard label="avg syrup" value={mock.syrup.toFixed(1)} icon="🍭" meter={mock.syrup} />
-          <MiniStatCard label="avg hit" value={mock.hit.toFixed(1)} icon="💥" meter={mock.hit} />
-        </div>
+        {rated.length === 0 ? (
+          <div className="rounded-2xl border border-card-border bg-background p-4 text-sm text-muted">no ratings yet — log a pop to see your vibe 🥤</div>
+        ) : (
+          <div className="grid grid-cols-3 gap-3">
+            <MiniStatCard label="avg crispy" value={youAvg.crispy.toFixed(1)} icon="✨" meter={youAvg.crispy} />
+            <MiniStatCard label="avg syrup" value={youAvg.syrup.toFixed(1)} icon="🍭" meter={youAvg.syrup} />
+            <MiniStatCard label="avg hit" value={youAvg.hit.toFixed(1)} icon="💥" meter={youAvg.hit} />
+          </div>
+        )}
       </div>
 
       <div className="mt-5">
@@ -679,7 +632,7 @@ function PersonRatings({
           {trend.length < 2 ? (
             <p className="py-6 text-center text-sm text-muted">log a few more pops to see your trend 🥤</p>
           ) : (
-            <FizzTrendChart points={trend} squadPoints={hasSquad ? squadTrend : undefined} />
+            <FizzTrendChart points={trend} squadPoints={hasSquad && squadTrend.length > 1 ? squadTrend : undefined} />
           )}
         </div>
       </div>
@@ -687,17 +640,21 @@ function PersonRatings({
       <div className="mt-5">
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your flavor</p>
         <div className="rounded-2xl border border-card-border bg-background p-4">
-          <ul className="space-y-2">
-            {topFlavors.map((f, i) => (
-              <li key={`${flavorKey(f.name)}-${i}`} className="flex items-center justify-between gap-3 text-sm">
-                <span className="font-semibold text-foreground">
-                  <span className="mr-2 text-muted">#{i + 1}</span>
-                  {f.name}
-                </span>
-                <span className="font-bold text-pink-dark">{f.score.toFixed(1)} 💥</span>
-              </li>
-            ))}
-          </ul>
+          {topFlavors.length === 0 ? (
+            <p className="text-sm text-muted">no flavors yet — log a pop first 🥤</p>
+          ) : (
+            <ul className="space-y-2">
+              {topFlavors.map((f, i) => (
+                <li key={`${flavorKey(f.name)}-${i}`} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-semibold text-foreground">
+                    <span className="mr-2 text-muted">#{i + 1}</span>
+                    {f.name}
+                  </span>
+                  <span className="font-bold text-pink-dark">{f.score.toFixed(1)} 💥</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="mt-4 border-t border-card-border pt-3">
             <Link href="/collection" className="text-sm font-semibold text-pink-dark hover:underline">
               see full collection →
@@ -730,15 +687,21 @@ function PersonRatings({
       <div className="mt-5">
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">your type</p>
         <div className="rounded-2xl border border-card-border bg-pink-soft/40 p-4">
-          <p className="text-base font-extrabold text-foreground">{typeWinner.emoji} {typeWinner.label} win for crispiness!</p>
-          <p className="mt-1 text-sm text-muted">avg {typeWinner.score.toFixed(1)}/10 crispy</p>
+          {typeWinner ? (
+            <>
+              <p className="text-base font-extrabold text-foreground">{(typeMeta[typeWinner.type] ?? { emoji: "🥤", label: typeWinner.type.toLowerCase() }).emoji} {(typeMeta[typeWinner.type] ?? { emoji: "🥤", label: typeWinner.type.toLowerCase() }).label} win for crispiness!</p>
+              <p className="mt-1 text-sm text-muted">avg {typeWinner.score.toFixed(1)}/10 crispy</p>
+            </>
+          ) : (
+            <p className="text-sm text-muted">log a pop to see your type 🥤</p>
+          )}
         </div>
       </div>
 
       {isMe && (
         <div className="mt-5">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">squad check</p>
-          {hasSquad ? (
+          {hasSquad && rated.length > 0 && squadRated.length > 0 ? (
             <div className="rounded-2xl border border-card-border bg-background p-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-pink-soft/40 p-3">
@@ -1183,6 +1146,8 @@ export function StatsView({
               profile={p}
               isMe={p.id === profile.id}
               hasSquad={hasSquad}
+              logs={logs.filter((l) => l.user_id === p.id)}
+              allLogs={logs}
             />
           ))}
         </div>
