@@ -11,6 +11,7 @@ function getState(count: number) {
       pill: "bg-[#bbf7d0] border-green-400",
       numberColor: "text-green-700",
       message: "a fresh start! what will you pick? 💚",
+      image: "/icon.svg",
     };
   }
   if (count === 1) {
@@ -19,6 +20,7 @@ function getState(count: number) {
       pill: "bg-[#bbf7d0] border-green-400",
       numberColor: "text-green-700",
       message: "the sweet spot. keep it up! 💚",
+      image: "/icon.svg",
     };
   }
   if (count === 2) {
@@ -27,6 +29,7 @@ function getState(count: number) {
       pill: "bg-[#fde047] border-yellow-500",
       numberColor: "text-yellow-700",
       message: "feeling fizzy! remember to sip water. 💛",
+      image: "/canicon2.svg",
     };
   }
   return {
@@ -34,6 +37,7 @@ function getState(count: number) {
     pill: "bg-[#fca5a5] border-red-400",
     numberColor: "text-red-700",
     message: "maximum fizz! water break time. ❤️",
+    image: "/canicon3.svg",
   };
 }
 
@@ -77,7 +81,7 @@ export function DailyPopCheck({ count }: Props) {
           {state.number}
         </span>
         <Image
-          src="/icon.svg"
+          src={state.image}
           alt="cute pink pop can"
           width={140}
           height={140}
