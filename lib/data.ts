@@ -138,8 +138,7 @@ export async function getSquadPopLogs(squadId: string) {
       .from("pop_logs")
       .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)")
       .eq("squad_id", squadId)
-      .order("drank_at", { ascending: false })
-      .limit(200);
+      .order("drank_at", { ascending: false });
     if (error) {
       console.error("getSquadPopLogs error:", error);
       return [] as PopLog[];
@@ -158,8 +157,7 @@ export async function getMyPopLogs(userId: string) {
       .from("pop_logs")
       .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
       .eq("user_id", userId)
-      .order("drank_at", { ascending: false })
-      .limit(200);
+      .order("drank_at", { ascending: false });
     if (error) {
       console.error("getMyPopLogs error:", error);
       return [] as PopLog[];
