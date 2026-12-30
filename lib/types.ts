@@ -1,10 +1,20 @@
 export type PopType = "Can" | "Fountain" | "Glass Bottle" | "Plastic Bottle";
 
+export type AvatarType = "can" | "bubble" | "star" | "cloud";
+
+export type AvatarConfig = {
+  type: AvatarType;
+  color: string;
+  eyeColor: string;
+  mouthColor: string;
+};
+
 export type Profile = {
   id: string;
   display_name: string;
   friend_code: string;
   avatar_url: string | null;
+  avatar_config: AvatarConfig | null;
 };
 
 export type PopFlavor = {

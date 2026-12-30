@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Avatar } from "@/components/avatar";
+import type { AvatarConfig } from "@/lib/types";
 
 const links = [
   { href: "/home", label: "home", emoji: "🏠" },
@@ -15,9 +17,11 @@ const links = [
 export function Nav({
   displayName,
   avatarUrl,
+  avatarConfig,
 }: {
   displayName: string;
   avatarUrl: string | null;
+  avatarConfig: AvatarConfig | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -87,11 +91,13 @@ export function Nav({
               aria-label="open account menu"
               title={displayName}
             >
-              {avatarUrl ? (
+              {avatarConfig ? (
+                <Avatar config={avatarConfig} size={40} />
+              ) : avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
               ) : (
-                <span className="text-lg leading-none">🌸</span>
+                <Avatar config={null} size={40} />
               )}
             </button>
 

@@ -4,6 +4,7 @@ import { SquadJoinForm } from "@/components/squad-join-form";
 import { NameForm } from "@/components/name-form";
 import { CopyCodeButton } from "@/components/copy-code-button";
 import { BackButton } from "@/components/back-button";
+import { AvatarEditor } from "@/components/avatar-editor";
 import type { Profile } from "@/lib/types";
 
 export const instant = false;
@@ -45,6 +46,15 @@ export default async function SettingsPage() {
         <h1 className="mt-2 text-2xl font-extrabold text-foreground">settings</h1>
         <p className="mt-1 text-sm text-muted">your account + squad stuff.</p>
       </div>
+
+      <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
+        <p className="text-sm font-semibold text-pink-dark">your avatar 🫧</p>
+        <h2 className="mt-1 text-xl font-extrabold text-foreground">make it cute</h2>
+        <p className="mt-2 text-sm text-muted">pick a pop can, bubble, or star — then make it yours.</p>
+        <div className="mt-5">
+          <AvatarEditor userId={profile.id} initialConfig={profile.avatar_config} />
+        </div>
+      </section>
 
       <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <p className="text-sm font-semibold text-pink-dark">your account 💌</p>

@@ -76,3 +76,7 @@ export function hourLabel(hour: number): string {
 export function titleCase(s: string): string {
   return s.trim().replace(/\s+/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+export function isHomeLocation(name: string | null | undefined): boolean {
+  return (name ?? "").trim().toLowerCase() === "home";
+}

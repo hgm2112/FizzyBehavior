@@ -1,5 +1,5 @@
 import type { PopLog } from "@/lib/types";
-import { dayName, hourLabel, titleCase } from "@/lib/utils";
+import { dayName, hourLabel, isHomeLocation, titleCase } from "@/lib/utils";
 
 export type PersonStats = {
   totalPops: number;
@@ -81,7 +81,7 @@ export function computeStats(logs: PopLog[]): PersonStats {
   const spotStats = new Map<string, { name: string; totalHit: number; count: number }>();
   for (const l of logs) {
     const raw = l.location?.trim();
-    if (!raw) continue;
+    if (!raw || isHomeLocation(raw)) continue;
     const key = (l.location_id ?? raw.toLowerCase()).toString().toLowerCase();
     const prev = spotStats.get(key);
     if (prev) {

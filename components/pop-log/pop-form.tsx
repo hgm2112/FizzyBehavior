@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BADGES, computeBadgeCounts, diffBadgeAwards } from "@/lib/badges";
+import { isHomeLocation } from "@/lib/utils";
 import type { PopLog } from "@/lib/types";
 
 type FlavorOption = {
@@ -69,7 +70,7 @@ export function PopForm({
       if (cancelled) return;
 
       const all = (allFlavors ?? []) as FlavorOption[];
-      const allSpotOptions = (allSpots ?? []) as SpotOption[];
+      const allSpotOptions = ((allSpots ?? []) as SpotOption[]).filter((s) => !isHomeLocation(s.name));
       setFlavors(all);
       setSpots(allSpotOptions);
 
@@ -97,7 +98,7 @@ export function PopForm({
 
         if (row.type === "Fountain") {
           const spotName = row.location?.trim();
-          if (spotName) {
+          if (spotName && !isHomeLocation(spotName)) {
             const spotKey = spotName.toLowerCase();
             if (!seenSpots.has(spotKey)) {
               seenSpots.add(spotKey);
@@ -316,14 +317,15 @@ export function PopForm({
       }
 
       const spotQueryTrimmed = spotQuery.trim();
+      const typedHome = isHomeLocation(spotQueryTrimmed) || isHomeLocation(selectedSpot?.name);
       const resolvedSpot =
-        typeVal === "Fountain"
-          ? selectedSpot ??
+        typeVal === "Fountain" && !typedHome
+          ? (selectedSpot && !isHomeLocation(selectedSpot.name) ? selectedSpot : null) ??
             (spotQueryTrimmed
-              ? spots.find((s) => s.name.toLowerCase() === spotQueryTrimmed.toLowerCase()) ?? null
+              ? spots.find((s) => s.name.toLowerCase() === spotQueryTrimmed.toLowerCase() && !isHomeLocation(s.name)) ?? null
               : null)
           : null;
-      if (typeVal === "Fountain" && spotQueryTrimmed && !resolvedSpot) {
+      if (typeVal === "Fountain" && spotQueryTrimmed && !resolvedSpot && !typedHome) {
         setMessage({ ok: false, text: "Pick a fountain spot from the list (or add a new one). ⛲" });
         return;
       }

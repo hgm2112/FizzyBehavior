@@ -21,7 +21,7 @@ export async function ensureProfile(): Promise<{
 
     const { data: existing, error: selectError } = await supabase
       .from("profiles")
-      .select("id, display_name, friend_code, avatar_url")
+      .select("id, display_name, friend_code, avatar_url, avatar_config")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -49,7 +49,7 @@ export async function ensureProfile(): Promise<{
           display_name: displayName,
           friend_code: friendCode,
         })
-        .select("id, display_name, friend_code, avatar_url")
+        .select("id, display_name, friend_code, avatar_url, avatar_config")
         .single();
 
       if (!error && created) {
@@ -61,7 +61,7 @@ export async function ensureProfile(): Promise<{
         // Last resort: try to read again (maybe created by another request)
         const { data: retry } = await supabase
           .from("profiles")
-          .select("id, display_name, friend_code, avatar_url")
+          .select("id, display_name, friend_code, avatar_url, avatar_config")
           .eq("id", user.id)
           .maybeSingle();
         if (retry) return { supabase, user, profile: retry as Profile };
@@ -72,7 +72,7 @@ export async function ensureProfile(): Promise<{
     // final read
     const { data: finalProfile, error: finalError } = await supabase
       .from("profiles")
-      .select("id, display_name, friend_code, avatar_url")
+      .select("id, display_name, friend_code, avatar_url, avatar_config")
       .eq("id", user.id)
       .maybeSingle();
     if (finalError) {
@@ -111,7 +111,7 @@ export async function getMySquad() {
 
     const { data: members, error: membersError } = await supabase
       .from("squad_members")
-      .select("squad_id, user_id, joined_at, profiles(id, display_name, friend_code, avatar_url)")
+      .select("squad_id, user_id, joined_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)")
       .eq("squad_id", membership.squad_id)
       .order("joined_at", { ascending: true });
 
@@ -136,7 +136,7 @@ export async function getSquadPopLogs(squadId: string) {
     const { supabase } = await getCurrentUser();
     const { data, error } = await supabase
       .from("pop_logs")
-      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url)")
+      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)")
       .eq("squad_id", squadId)
       .order("drank_at", { ascending: false })
       .limit(200);
