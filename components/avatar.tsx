@@ -71,20 +71,22 @@ function BubbleAvatar({ config, size, className }: { config: AvatarConfig; size:
       aria-label="bubble avatar"
     >
       <svg viewBox="0 0 100 100" className="h-full w-full">
-        <circle cx="50" cy="50" r="46" fill={config.color} fillOpacity="0.28" stroke={config.color} strokeWidth="2.5" />
-        <circle cx="44" cy="44" r="34" fill={config.color} fillOpacity="0.18" />
-        <ellipse cx="36" cy="34" rx="10" ry="7" fill="white" opacity="0.75" />
-        <circle cx="60" cy="28" r="3" fill="white" opacity="0.8" />
-        {/* eyes */}
-        <ellipse cx="40" cy="52" rx="3.4" ry="4" fill={config.eyeColor} />
-        <ellipse cx="60" cy="52" rx="3.4" ry="4" fill={config.eyeColor} />
-        <circle cx="41.3" cy="50.5" r="1.2" fill="white" opacity="0.95" />
-        <circle cx="61.3" cy="50.5" r="1.2" fill="white" opacity="0.95" />
-        {/* blush */}
-        <ellipse cx="33" cy="58" rx="4" ry="2.5" fill="#F9B7C7" opacity="0.55" />
-        <ellipse cx="67" cy="58" rx="4" ry="2.5" fill="#F9B7C7" opacity="0.55" />
-        {/* mouth */}
-        <path d="M 42 64 Q 50 71 58 64" fill="none" stroke={config.mouthColor} strokeWidth="2.6" strokeLinecap="round" />
+        <g transform="translate(50 50) scale(0.88) translate(-50 -50)">
+          <circle cx="50" cy="50" r="46" fill={config.color} fillOpacity="0.28" stroke={config.color} strokeWidth="2.5" />
+          <circle cx="44" cy="44" r="34" fill={config.color} fillOpacity="0.18" />
+          <ellipse cx="36" cy="34" rx="10" ry="7" fill="white" opacity="0.75" />
+          <circle cx="60" cy="28" r="3" fill="white" opacity="0.8" />
+          {/* eyes */}
+          <ellipse cx="40" cy="52" rx="3.4" ry="4" fill={config.eyeColor} />
+          <ellipse cx="60" cy="52" rx="3.4" ry="4" fill={config.eyeColor} />
+          <circle cx="41.3" cy="50.5" r="1.2" fill="white" opacity="0.95" />
+          <circle cx="61.3" cy="50.5" r="1.2" fill="white" opacity="0.95" />
+          {/* blush */}
+          <ellipse cx="33" cy="58" rx="4" ry="2.5" fill="#F9B7C7" opacity="0.55" />
+          <ellipse cx="67" cy="58" rx="4" ry="2.5" fill="#F9B7C7" opacity="0.55" />
+          {/* mouth */}
+          <path d="M 42 64 Q 50 71 58 64" fill="none" stroke={config.mouthColor} strokeWidth="2.6" strokeLinecap="round" />
+        </g>
       </svg>
     </div>
   );
@@ -142,27 +144,29 @@ function CloudAvatar({ config, size, className }: { config: AvatarConfig; size: 
       aria-label="cloud avatar"
     >
       <svg viewBox="0 0 100 100" className="h-full w-full">
-        {/* cloud body */}
-        <g>
-          <ellipse cx="50" cy="58" rx="30" ry="18" fill={config.color} fillOpacity="0.95" />
-          <circle cx="30" cy="54" r="14" fill={config.color} fillOpacity="0.95" />
-          <circle cx="70" cy="54" r="14" fill={config.color} fillOpacity="0.95" />
-          <circle cx="40" cy="44" r="14" fill={config.color} fillOpacity="0.95" />
-          <circle cx="58" cy="42" r="15" fill={config.color} fillOpacity="0.95" />
-          {/* soft highlight */}
-          <ellipse cx="43" cy="46" rx="10" ry="6" fill="white" opacity="0.35" />
-          <circle cx="60" cy="40" r="4" fill="white" opacity="0.25" />
+        <g transform="translate(50 54) scale(1.16) translate(-50 -54)">
+          {/* cloud body */}
+          <g>
+            <ellipse cx="50" cy="58" rx="30" ry="18" fill={config.color} fillOpacity="0.95" />
+            <circle cx="30" cy="54" r="14" fill={config.color} fillOpacity="0.95" />
+            <circle cx="70" cy="54" r="14" fill={config.color} fillOpacity="0.95" />
+            <circle cx="40" cy="44" r="14" fill={config.color} fillOpacity="0.95" />
+            <circle cx="58" cy="42" r="15" fill={config.color} fillOpacity="0.95" />
+            {/* soft highlight */}
+            <ellipse cx="43" cy="46" rx="10" ry="6" fill="white" opacity="0.35" />
+            <circle cx="60" cy="40" r="4" fill="white" opacity="0.25" />
+          </g>
+          {/* eyes */}
+          <ellipse cx="42" cy="56" rx="3.2" ry="3.8" fill={config.eyeColor} />
+          <ellipse cx="58" cy="56" rx="3.2" ry="3.8" fill={config.eyeColor} />
+          <circle cx="43.2" cy="54.7" r="1.1" fill="white" opacity="0.95" />
+          <circle cx="59.2" cy="54.7" r="1.1" fill="white" opacity="0.95" />
+          {/* blush */}
+          <ellipse cx="35" cy="62" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
+          <ellipse cx="65" cy="62" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
+          {/* mouth */}
+          <path d="M 43 66 Q 50 73 57 66" fill="none" stroke={config.mouthColor} strokeWidth="2.5" strokeLinecap="round" />
         </g>
-        {/* eyes */}
-        <ellipse cx="42" cy="56" rx="3.2" ry="3.8" fill={config.eyeColor} />
-        <ellipse cx="58" cy="56" rx="3.2" ry="3.8" fill={config.eyeColor} />
-        <circle cx="43.2" cy="54.7" r="1.1" fill="white" opacity="0.95" />
-        <circle cx="59.2" cy="54.7" r="1.1" fill="white" opacity="0.95" />
-        {/* blush */}
-        <ellipse cx="35" cy="62" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
-        <ellipse cx="65" cy="62" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
-        {/* mouth */}
-        <path d="M 43 66 Q 50 73 57 66" fill="none" stroke={config.mouthColor} strokeWidth="2.5" strokeLinecap="round" />
       </svg>
     </div>
   );
