@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { getMySquad, getSquadPopLogs } from "@/lib/data";
 import { SquadView } from "@/components/squad/squad-view";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import type { PopLog, SquadMember } from "@/lib/types";
 
 export const instant = false;
@@ -27,12 +28,15 @@ export default async function SquadPage({
   const logs: PopLog[] = ctx.squadId ? await getSquadPopLogs(ctx.squadId) : [];
 
   return (
-    <SquadView
-      profile={ctx.profile}
-      squadId={ctx.squadId}
-      members={members}
-      logs={logs}
-      selectedId={sp.member ?? null}
-    />
+    <>
+      <RealtimeRefresh squadId={ctx.squadId} userId={ctx.profile.id} />
+      <SquadView
+        profile={ctx.profile}
+        squadId={ctx.squadId}
+        members={members}
+        logs={logs}
+        selectedId={sp.member ?? null}
+      />
+    </>
   );
 }

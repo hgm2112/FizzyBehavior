@@ -1,12 +1,13 @@
 import { connection } from "next/server";
 import { getMySquad, getSquadPopLogs, getMyPopLogs, getBadgesForUsers } from "@/lib/data";
 import { StatsView } from "@/components/stats/stats-view";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import type { PopLog, Profile, SquadMember, UserBadgeAward } from "@/lib/types";
 
 export const instant = false;
 
 type StatsData =
-  | { ok: true; profile: Profile; members: SquadMember[]; logs: PopLog[]; badges: UserBadgeAward[] }
+  | { ok: true; profile: Profile; squadId: string | null; members: SquadMember[]; logs: PopLog[]; badges: UserBadgeAward[] }
   | { ok: false; message: string };
 
 async function loadStatsData(): Promise<StatsData> {
@@ -18,7 +19,7 @@ async function loadStatsData(): Promise<StatsData> {
     const logs: PopLog[] = squadId ? await getSquadPopLogs(squadId) : await getMyPopLogs(profile.id);
     const peopleIds = members.length > 0 ? members.map((m) => m.user_id) : [profile.id];
     const badges = await getBadgesForUsers(peopleIds);
-    return { ok: true, profile, members, logs, badges };
+    return { ok: true, profile, squadId, members, logs, badges };
   } catch (err) {
     console.error("StatsPage load error:", err);
     return { ok: false, message: err instanceof Error ? err.message : "Unknown error" };
@@ -37,9 +38,14 @@ export default async function StatsPage() {
     );
   }
 
-  const { profile, members, logs, badges } = data;
+  const { profile, squadId, members, logs, badges } = data;
   const people: Profile[] = members.length > 0 ? members.map((m) => m.profiles) : [profile];
   people.sort((a, b) => (a.id === profile.id ? -1 : b.id === profile.id ? 1 : 0));
 
-  return <StatsView profile={profile} people={people} logs={logs} badges={badges} />;
+  return (
+    <>
+      <RealtimeRefresh squadId={squadId} userId={profile.id} />
+      <StatsView profile={profile} people={people} logs={logs} badges={badges} />
+    </>
+  );
 }

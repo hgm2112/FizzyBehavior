@@ -4,6 +4,7 @@ import { PopForm } from "@/components/pop-log/pop-form";
 import { PopFeed } from "@/components/pop-log/pop-feed";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { MonthlyWrapEntry } from "@/components/monthly-wrap-entry";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { dailyIntakeColor, isSameLocalDay } from "@/lib/utils";
 import type { PopLog, Profile, SquadMember } from "@/lib/types";
 
@@ -59,6 +60,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <RealtimeRefresh squadId={squadId} userId={profile.id} />
       <div>
         <MonthlyWrapEntry displayName={profile.display_name} userId={profile.id} logs={logs} />
         <DailyPopCheck count={myTodayCount} />
