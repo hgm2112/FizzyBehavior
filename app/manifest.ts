@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "a cutesy pop tracker for your pop squad 🥤",
     start_url: "/",
     display: "standalone",
-    background_color: "#fff7fa",
+    background_color: "#f4a7c1",
     theme_color: "#f4a7c1",
     icons: [
       {
@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
         type: "image/png",
       },
       {
-        src: "/icon-512.png",
+        src: "/icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
