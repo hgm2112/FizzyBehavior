@@ -1,6 +1,6 @@
 export type PopType = "Can" | "Fountain" | "Glass Bottle" | "Plastic Bottle";
 
-export type AvatarType = "can" | "bubble" | "star" | "cloud";
+export type AvatarType = "can" | "fountain" | "bottle" | "bubble" | "star" | "cloud";
 
 export type AvatarConfig = {
   type: AvatarType;

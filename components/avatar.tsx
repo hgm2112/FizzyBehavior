@@ -1,10 +1,17 @@
 import type { AvatarConfig } from "@/lib/types";
 import { SodaCanSticker } from "@/components/collection/soda-can-sticker";
+import { FountainSticker } from "@/components/collection/fountain-sticker";
+import { BottleSticker } from "@/components/collection/bottle-sticker";
 
 function isValidConfig(config: AvatarConfig | null | undefined): config is AvatarConfig {
   if (!config || typeof config !== "object") return false;
   return (
-    (config.type === "can" || config.type === "bubble" || config.type === "star" || config.type === "cloud") &&
+    (config.type === "can" ||
+      config.type === "fountain" ||
+      config.type === "bottle" ||
+      config.type === "bubble" ||
+      config.type === "star" ||
+      config.type === "cloud") &&
     typeof config.color === "string" &&
     typeof config.eyeColor === "string" &&
     typeof config.mouthColor === "string"
@@ -35,6 +42,12 @@ export function Avatar({
   if (config.type === "can") {
     return <CanAvatar config={config} size={size} className={className} />;
   }
+  if (config.type === "fountain") {
+    return <FountainAvatar config={config} size={size} className={className} />;
+  }
+  if (config.type === "bottle") {
+    return <BottleAvatar config={config} size={size} className={className} />;
+  }
   if (config.type === "bubble") {
     return <BubbleAvatar config={config} size={size} className={className} />;
   }
@@ -57,6 +70,44 @@ function CanAvatar({ config, size, className }: { config: AvatarConfig; size: nu
           eyeColor={config.eyeColor}
           mouthColor={config.mouthColor}
           className="h-[88%] w-auto"
+        />
+      </div>
+    </div>
+  );
+}
+
+function FountainAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-full ${className}`}
+      style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
+      aria-label="fountain avatar"
+    >
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.06 }}>
+        <FountainSticker
+          color={config.color}
+          eyeColor={config.eyeColor}
+          mouthColor={config.mouthColor}
+          className="h-[92%] w-auto"
+        />
+      </div>
+    </div>
+  );
+}
+
+function BottleAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-full ${className}`}
+      style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
+      aria-label="bottle avatar"
+    >
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.04 }}>
+        <BottleSticker
+          color={config.color}
+          eyeColor={config.eyeColor}
+          mouthColor={config.mouthColor}
+          className="h-[94%] w-auto"
         />
       </div>
     </div>

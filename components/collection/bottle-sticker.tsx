@@ -1,9 +1,13 @@
 export function BottleSticker({
   color = "#F4C6D7",
+  eyeColor = "#815E5D",
+  mouthColor = "#815E5D",
   className,
   title,
 }: {
   color?: string;
+  eyeColor?: string;
+  mouthColor?: string;
   className?: string;
   title?: string;
 }) {
@@ -947,6 +951,16 @@ export function BottleSticker({
 		c-10.56-10.8-21.03-25.08-27.44-38.79c-8.984-19.21-13.795-42.15-14.864-63.245c-0.565-11.17-0.025-23.595-2.07-34.255
 		c-7.38-3.555-14.425-7.75-21.65-11.605c-0.034-0.305-0.05-0.614-0.1-0.915c-0.2-1.229-1.94-2.215-2.74-3.015
 		C102.543,665.482,101.923,664.002,100.783,663.038z"/>
+  {/* cute face */}
+  <g transform="translate(300 760)">
+    <ellipse cx="0" cy="0" rx="10" ry="12" fill={eyeColor} />
+    <ellipse cx="58" cy="0" rx="10" ry="12" fill={eyeColor} />
+    <circle cx="3.5" cy="-3.5" r="3.8" fill="white" opacity="0.95" />
+    <circle cx="61.5" cy="-3.5" r="3.8" fill="white" opacity="0.95" />
+    <ellipse cx="-22" cy="18" rx="12" ry="7" fill="#F9B7C7" opacity="0.55" />
+    <ellipse cx="80" cy="18" rx="12" ry="7" fill="#F9B7C7" opacity="0.55" />
+    <path d="M 14 28 Q 29 44 44 28" fill="none" stroke={mouthColor} strokeWidth="7" strokeLinecap="round" />
+  </g>
 </g>
 
     </svg>
