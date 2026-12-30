@@ -2,6 +2,11 @@ import type { AvatarConfig } from "@/lib/types";
 import { SodaCanSticker } from "@/components/collection/soda-can-sticker";
 import { FountainSticker } from "@/components/collection/fountain-sticker";
 import { BottleSticker } from "@/components/collection/bottle-sticker";
+import { CatSticker } from "@/components/collection/cat-sticker";
+import { RainbowSticker } from "@/components/collection/rainbow-sticker";
+import { MermerSticker } from "@/components/collection/mermer-sticker";
+import { StarSticker } from "@/components/collection/star-sticker";
+import { CloudSticker } from "@/components/collection/cloud-sticker";
 
 function isValidConfig(config: AvatarConfig | null | undefined): config is AvatarConfig {
   if (!config || typeof config !== "object") return false;
@@ -11,7 +16,10 @@ function isValidConfig(config: AvatarConfig | null | undefined): config is Avata
       config.type === "bottle" ||
       config.type === "bubble" ||
       config.type === "star" ||
-      config.type === "cloud") &&
+      config.type === "cloud" ||
+      config.type === "cat" ||
+      config.type === "rainbow" ||
+      config.type === "mermer") &&
     typeof config.color === "string" &&
     typeof config.eyeColor === "string" &&
     typeof config.mouthColor === "string"
@@ -47,6 +55,15 @@ export function Avatar({
   }
   if (config.type === "bottle") {
     return <BottleAvatar config={config} size={size} className={className} />;
+  }
+  if (config.type === "cat") {
+    return <CatAvatar config={config} size={size} className={className} />;
+  }
+  if (config.type === "rainbow") {
+    return <RainbowAvatar config={config} size={size} className={className} />;
+  }
+  if (config.type === "mermer") {
+    return <MermerAvatar config={config} size={size} className={className} />;
   }
   if (config.type === "bubble") {
     return <BubbleAvatar config={config} size={size} className={className} />;
@@ -111,6 +128,64 @@ function BottleAvatar({ config, size, className }: { config: AvatarConfig; size:
   );
 }
 
+function CatAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-full ${className}`}
+      style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
+      aria-label="cat avatar"
+    >
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.06 }}>
+        <CatSticker
+          catColorLight={config.catColorLight}
+          catColorDark={config.catColorDark}
+          className="h-[90%] w-auto"
+        />
+      </div>
+    </div>
+  );
+}
+
+function RainbowAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-full ${className}`}
+      style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
+      aria-label="rainbow avatar"
+    >
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.08 }}>
+        <RainbowSticker
+          rainbowColor1={config.rainbowColor1}
+          rainbowColor2={config.rainbowColor2}
+          eyeColor={config.eyeColor}
+          mouthColor={config.mouthColor}
+          className="h-[88%] w-auto"
+        />
+      </div>
+    </div>
+  );
+}
+
+function MermerAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-full ${className}`}
+      style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
+      aria-label="mermer avatar"
+    >
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.04 }}>
+        <MermerSticker
+          hairColor={config.hairColor}
+          shellColor={config.shellColor}
+          lipsColor={config.lipsColor}
+          flowerColor={config.flowerColor}
+          className="h-[94%] w-auto"
+        />
+      </div>
+    </div>
+  );
+}
+
 function BubbleAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
   return (
     <div
@@ -141,45 +216,19 @@ function BubbleAvatar({ config, size, className }: { config: AvatarConfig; size:
 }
 
 function StarAvatar({ config, size, className }: { config: AvatarConfig; size: number; className: string }) {
-  // 5-point star
-  const points = [
-    [50, 8],
-    [61, 36],
-    [92, 38],
-    [67, 56],
-    [76, 86],
-    [50, 68],
-    [24, 86],
-    [33, 56],
-    [8, 38],
-    [39, 36],
-  ]
-    .map((p) => p.join(","))
-    .join(" ");
-
   return (
     <div
       className={`relative overflow-hidden rounded-full ${className}`}
       style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
       aria-label="star avatar"
     >
-      <svg viewBox="0 0 100 100" className="h-full w-full">
-        <polygon points={points} fill={config.color} fillOpacity="0.85" stroke={config.color} strokeWidth="2.2" strokeLinejoin="round" />
-        <polygon points={points} fill="white" fillOpacity="0.18" stroke="none" />
-        {/* sparkle */}
-        <circle cx="38" cy="28" r="2.5" fill="white" opacity="0.75" />
-        <circle cx="65" cy="34" r="1.5" fill="white" opacity="0.6" />
-        {/* eyes */}
-        <ellipse cx="43" cy="48" rx="3.2" ry="3.8" fill={config.eyeColor} />
-        <ellipse cx="57" cy="48" rx="3.2" ry="3.8" fill={config.eyeColor} />
-        <circle cx="44.2" cy="46.7" r="1.1" fill="white" opacity="0.95" />
-        <circle cx="58.2" cy="46.7" r="1.1" fill="white" opacity="0.95" />
-        {/* blush */}
-        <ellipse cx="36" cy="54" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
-        <ellipse cx="64" cy="54" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
-        {/* mouth */}
-        <path d="M 43 60 Q 50 67 57 60" fill="none" stroke={config.mouthColor} strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.04 }}>
+        <StarSticker
+          starColor={config.color || "#FFD961"}
+          starShade={config.labelColor || "#F7C841"}
+          className="h-[92%] w-auto"
+        />
+      </div>
     </div>
   );
 }
@@ -191,31 +240,14 @@ function CloudAvatar({ config, size, className }: { config: AvatarConfig; size: 
       style={{ width: size, height: size, backgroundColor: "#FFF7FA" }}
       aria-label="cloud avatar"
     >
-      <svg viewBox="0 0 100 100" className="h-full w-full">
-        <g transform="translate(50 54) scale(1.16) translate(-50 -54)">
-          {/* cloud body */}
-          <g>
-            <ellipse cx="50" cy="58" rx="30" ry="18" fill={config.color} fillOpacity="0.95" />
-            <circle cx="30" cy="54" r="14" fill={config.color} fillOpacity="0.95" />
-            <circle cx="70" cy="54" r="14" fill={config.color} fillOpacity="0.95" />
-            <circle cx="40" cy="44" r="14" fill={config.color} fillOpacity="0.95" />
-            <circle cx="58" cy="42" r="15" fill={config.color} fillOpacity="0.95" />
-            {/* soft highlight */}
-            <ellipse cx="43" cy="46" rx="10" ry="6" fill="white" opacity="0.35" />
-            <circle cx="60" cy="40" r="4" fill="white" opacity="0.25" />
-          </g>
-          {/* eyes */}
-          <ellipse cx="42" cy="56" rx="3.2" ry="3.8" fill={config.eyeColor} />
-          <ellipse cx="58" cy="56" rx="3.2" ry="3.8" fill={config.eyeColor} />
-          <circle cx="43.2" cy="54.7" r="1.1" fill="white" opacity="0.95" />
-          <circle cx="59.2" cy="54.7" r="1.1" fill="white" opacity="0.95" />
-          {/* blush */}
-          <ellipse cx="35" cy="62" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
-          <ellipse cx="65" cy="62" rx="3.8" ry="2.3" fill="#F9B7C7" opacity="0.55" />
-          {/* mouth */}
-          <path d="M 43 66 Q 50 73 57 66" fill="none" stroke={config.mouthColor} strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      </svg>
+      <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.04 }}>
+        <CloudSticker
+          color={config.color}
+          eyeColor={config.eyeColor}
+          mouthColor={config.mouthColor}
+          className="h-[92%] w-auto"
+        />
+      </div>
     </div>
   );
 }

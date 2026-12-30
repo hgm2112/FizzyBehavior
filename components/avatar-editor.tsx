@@ -30,7 +30,10 @@ function normalize(config: AvatarConfig | null | undefined): AvatarConfig | null
     config.type !== "bottle" &&
     config.type !== "bubble" &&
     config.type !== "star" &&
-    config.type !== "cloud"
+    config.type !== "cloud" &&
+    config.type !== "cat" &&
+    config.type !== "rainbow" &&
+    config.type !== "mermer"
   ) return null;
   if (typeof config.color !== "string" || typeof config.eyeColor !== "string" || typeof config.mouthColor !== "string") return null;
   return config;
@@ -76,11 +79,40 @@ export function AvatarEditor({
 
   function setType(type: AvatarType) {
     setUseDefault(false);
-    setConfig((c) => ({
-      ...c,
-      type,
-      labelColor: c.labelColor ?? "#68E0EC",
-    }));
+    setConfig((c) => {
+      const nextLabel =
+        type === "star"
+          ? (c.type === "star" ? (c.labelColor ?? "#F7C841") : "#F7C841")
+          : type === "bottle"
+            ? (c.type === "bottle" ? (c.labelColor ?? "#68E0EC") : "#68E0EC")
+            : (c.labelColor ?? "#68E0EC");
+      return {
+        ...c,
+        type,
+        labelColor: nextLabel,
+        color: type === "star" && c.type !== "star" ? "#FFD961" : c.color,
+        catColorLight: c.catColorLight ?? "#B1B1AF",
+        catColorDark: c.catColorDark ?? "#868686",
+        rainbowColor1: c.rainbowColor1 ?? "#EDE0EE",
+        rainbowColor2: c.rainbowColor2 ?? "#E1CFE5",
+        eyeColor:
+          type === "rainbow"
+            ? (c.type === "rainbow" ? (c.eyeColor || "#FFA9B7") : "#FFA9B7")
+            : type === "cloud"
+              ? (c.type === "cloud" ? (c.eyeColor || "#00BFBC") : "#00BFBC")
+              : (c.eyeColor || "#5C3B3B"),
+        mouthColor:
+          type === "rainbow"
+            ? (c.type === "rainbow" ? (c.mouthColor || "#68E0EC") : "#68E0EC")
+            : type === "cloud"
+              ? (c.type === "cloud" ? (c.mouthColor || "#FF9A2A") : "#FF9A2A")
+              : (c.mouthColor || "#8B4A5E"),
+        hairColor: c.hairColor ?? "#FFF78F",
+        shellColor: c.shellColor ?? "#9B00C1",
+        lipsColor: c.lipsColor ?? "#D3007E",
+        flowerColor: c.flowerColor ?? "#FF3434",
+      };
+    });
   }
 
   return (
@@ -101,6 +133,9 @@ export function AvatarEditor({
                 { type: "can" as const, label: "pop can" },
                 { type: "fountain" as const, label: "fountain" },
                 { type: "bottle" as const, label: "bottle" },
+                { type: "cat" as const, label: "cat" },
+                { type: "rainbow" as const, label: "rainbow" },
+                { type: "mermer" as const, label: "mermer" },
                 { type: "bubble" as const, label: "bubble" },
                 { type: "star" as const, label: "star" },
                 { type: "cloud" as const, label: "cloud" },
@@ -133,12 +168,15 @@ export function AvatarEditor({
 
           {!useDefault && (
             <>
-              <ColorRow
-                label="main color"
-                value={config.color}
-                presets={MAIN_PRESETS}
-                onChange={(color) => setConfig((c) => ({ ...c, color }))}
-              />
+              {(config.type === "can" || config.type === "fountain" || config.type === "bottle" || config.type === "bubble" || config.type === "star" || config.type === "cloud") && (
+                <ColorRow
+                  label="main color"
+                  value={config.color}
+                  presets={MAIN_PRESETS}
+                  onChange={(color) => setConfig((c) => ({ ...c, color }))}
+                />
+              )}
+
               {config.type === "bottle" && (
                 <ColorRow
                   label="label color"
@@ -147,7 +185,92 @@ export function AvatarEditor({
                   onChange={(labelColor) => setConfig((c) => ({ ...c, labelColor }))}
                 />
               )}
-              {(config.type === "can" || config.type === "bubble" || config.type === "star" || config.type === "cloud") && (
+
+              {config.type === "cat" && (
+                <>
+                  <ColorRow
+                    label="cat color (light)"
+                    value={config.catColorLight ?? "#B1B1AF"}
+                    presets={["#B1B1AF", "#F4C6D7", "#D7C6F3", "#BFDDF6", "#F7C9A8", "#FFF3F7"]}
+                    onChange={(catColorLight) => setConfig((c) => ({ ...c, catColorLight }))}
+                  />
+                  <ColorRow
+                    label="cat shade (dark)"
+                    value={config.catColorDark ?? "#868686"}
+                    presets={["#868686", "#9A7B7B", "#7B8C9A", "#8A7B9A", "#7B9A8A", "#6B6B6B"]}
+                    onChange={(catColorDark) => setConfig((c) => ({ ...c, catColorDark }))}
+                  />
+                </>
+              )}
+
+              {config.type === "rainbow" && (
+                <>
+                  <ColorRow
+                    label="rainbow color 1"
+                    value={config.rainbowColor1 ?? "#EDE0EE"}
+                    presets={["#EDE0EE", "#FDE8EF", "#D7E8F7", "#FFF3C4", "#D7F3E3", "#F7D7C9"]}
+                    onChange={(rainbowColor1) => setConfig((c) => ({ ...c, rainbowColor1 }))}
+                  />
+                  <ColorRow
+                    label="rainbow color 2"
+                    value={config.rainbowColor2 ?? "#E1CFE5"}
+                    presets={["#E1CFE5", "#F4C6D7", "#BFDDF6", "#F6E7A8", "#BFE8D5", "#F7C9A8"]}
+                    onChange={(rainbowColor2) => setConfig((c) => ({ ...c, rainbowColor2 }))}
+                  />
+                  <ColorRow
+                    label="eye color"
+                    value={config.eyeColor || "#FFA9B7"}
+                    presets={["#FFA9B7", "#F06C9B", "#531462", "#FF8A7A", "#59B8FF", "#6B4C4C"]}
+                    onChange={(eyeColor) => setConfig((c) => ({ ...c, eyeColor }))}
+                  />
+                  <ColorRow
+                    label="mouth color"
+                    value={config.mouthColor || "#68E0EC"}
+                    presets={["#68E0EC", "#F06C9B", "#FF8A7A", "#9B7DFF", "#5FD3A5", "#6B4C4C"]}
+                    onChange={(mouthColor) => setConfig((c) => ({ ...c, mouthColor }))}
+                  />
+                </>
+              )}
+
+              {config.type === "mermer" && (
+                <>
+                  <ColorRow
+                    label="hair color"
+                    value={config.hairColor ?? "#FFF78F"}
+                    presets={["#FFF78F", "#F4C6D7", "#BFDDF6", "#D7C6F3", "#BFE8D5", "#F7C9A8"]}
+                    onChange={(hairColor) => setConfig((c) => ({ ...c, hairColor }))}
+                  />
+                  <ColorRow
+                    label="shell color"
+                    value={config.shellColor ?? "#9B00C1"}
+                    presets={["#9B00C1", "#F06C9B", "#7B5CFF", "#59B8FF", "#5FD3A5", "#FF8A7A"]}
+                    onChange={(shellColor) => setConfig((c) => ({ ...c, shellColor }))}
+                  />
+                  <ColorRow
+                    label="lips & blush color"
+                    value={config.lipsColor ?? "#D3007E"}
+                    presets={["#D3007E", "#F06C9B", "#FF8A7A", "#9B7DFF", "#FF6FB1", "#E05A8A"]}
+                    onChange={(lipsColor) => setConfig((c) => ({ ...c, lipsColor }))}
+                  />
+                  <ColorRow
+                    label="flower color"
+                    value={config.flowerColor ?? "#FF3434"}
+                    presets={["#FF3434", "#FF8A7A", "#F4A7C1", "#F6E7A8", "#7ED9A3", "#59B8FF"]}
+                    onChange={(flowerColor) => setConfig((c) => ({ ...c, flowerColor }))}
+                  />
+                </>
+              )}
+
+              {config.type === "star" && (
+                <ColorRow
+                  label="star shadow"
+                  value={config.labelColor ?? "#F7C841"}
+                  presets={["#F7C841", "#F4A7C1", "#D7C6F3", "#BFDDF6", "#BFE8D5", "#F7C9A8"]}
+                  onChange={(labelColor) => setConfig((c) => ({ ...c, labelColor }))}
+                />
+              )}
+
+              {(config.type === "can" || config.type === "bubble" || config.type === "cloud") && (
                 <>
                   <ColorRow
                     label="eye color"

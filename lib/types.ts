@@ -1,6 +1,15 @@
 export type PopType = "Can" | "Fountain" | "Glass Bottle" | "Plastic Bottle";
 
-export type AvatarType = "can" | "fountain" | "bottle" | "bubble" | "star" | "cloud";
+export type AvatarType =
+  | "can"
+  | "fountain"
+  | "bottle"
+  | "bubble"
+  | "star"
+  | "cloud"
+  | "cat"
+  | "rainbow"
+  | "mermer";
 
 export type AvatarConfig = {
   type: AvatarType;
@@ -8,6 +17,17 @@ export type AvatarConfig = {
   eyeColor: string;
   mouthColor: string;
   labelColor?: string;
+  // cat
+  catColorLight?: string;
+  catColorDark?: string;
+  // rainbow
+  rainbowColor1?: string;
+  rainbowColor2?: string;
+  // mermer
+  hairColor?: string;
+  shellColor?: string;
+  lipsColor?: string;
+  flowerColor?: string;
 };
 
 export type Profile = {
