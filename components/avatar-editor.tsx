@@ -23,7 +23,7 @@ const DEFAULT_CONFIG: AvatarConfig = {
 
 function normalize(config: AvatarConfig | null | undefined): AvatarConfig | null {
   if (!config || typeof config !== "object") return null;
-  if (config.type !== "can" && config.type !== "bubble" && config.type !== "star") return null;
+  if (config.type !== "can" && config.type !== "bubble" && config.type !== "star" && config.type !== "cloud") return null;
   if (typeof config.color !== "string" || typeof config.eyeColor !== "string" || typeof config.mouthColor !== "string") return null;
   return config;
 }
