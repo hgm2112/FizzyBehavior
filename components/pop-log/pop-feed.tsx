@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PopLog } from "@/lib/types";
 import { PopCard } from "@/components/pop-log/pop-card";
+import { BackfillPopModal } from "@/components/pop-log/backfill-pop-modal";
 
 export function PopFeed({
   logs,
@@ -14,6 +15,7 @@ export function PopFeed({
   currentUserId: string;
 }) {
   const [compact, setCompact] = useState(false);
+  const [backfillOpen, setBackfillOpen] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client-only preference after mount to avoid mismatch
@@ -29,9 +31,20 @@ export function PopFeed({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold text-foreground">
-          {showOwner ? "squad pop feed" : "your recent pops"}
-        </h2>
+        <div>
+          <h2 className="text-lg font-extrabold text-foreground">
+            {showOwner ? "squad pop feed" : "your recent pops"}
+          </h2>
+          {!showOwner && (
+            <button
+              type="button"
+              onClick={() => setBackfillOpen(true)}
+              className="mt-1 text-xs font-semibold lowercase text-pink-dark hover:underline"
+            >
+              add a past one →
+            </button>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <span className="hidden text-xs text-muted sm:inline">latest first</span>
           <button
@@ -64,6 +77,10 @@ export function PopFeed({
             />
           ))}
         </div>
+      )}
+
+      {!showOwner && backfillOpen && (
+        <BackfillPopModal userId={currentUserId} onClose={() => setBackfillOpen(false)} />
       )}
     </section>
   );

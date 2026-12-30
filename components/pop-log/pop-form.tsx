@@ -17,12 +17,32 @@ type SpotOption = {
   name: string;
 };
 
+function pad2(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+function toLocalDateTimeInputValue(d: Date) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function defaultBackfillValue() {
+  const d = new Date();
+  d.setHours(d.getHours() - 2);
+  d.setMinutes(0, 0, 0);
+  return toLocalDateTimeInputValue(d);
+}
+
 export function PopForm({
   userId,
+  backfill = false,
+  onSuccess,
 }: {
   userId: string;
+  backfill?: boolean;
+  onSuccess?: () => void;
 }) {
   const router = useRouter();
+  const [drankAtLocal, setDrankAtLocal] = useState(() => (backfill ? defaultBackfillValue() : ""));
   const [type, setType] = useState("Can");
   const [crispy, setCrispy] = useState(7);
   const [syrup, setSyrup] = useState(7);
@@ -341,6 +361,24 @@ export function PopForm({
         return;
       }
 
+      let drankAtIso = new Date().toISOString();
+      if (backfill) {
+        if (!drankAtLocal) {
+          setMessage({ ok: false, text: "pick when you drank it." });
+          return;
+        }
+        const parsed = new Date(drankAtLocal);
+        if (Number.isNaN(parsed.getTime())) {
+          setMessage({ ok: false, text: "that date/time doesn't look right." });
+          return;
+        }
+        if (parsed.getTime() > Date.now()) {
+          setMessage({ ok: false, text: "you can't log a pop in the future." });
+          return;
+        }
+        drankAtIso = parsed.toISOString();
+      }
+
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -372,7 +410,7 @@ export function PopForm({
           syrup: syrupVal,
           hit: hitVal,
           image_url: finalImageUrl,
-          drank_at: new Date().toISOString(),
+          drank_at: drankAtIso,
         })
         .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
         .single();
@@ -509,6 +547,7 @@ export function PopForm({
         text: celebration ? `Pop logged! 🫧 ${celebration}` : "Pop logged! 🫧",
       });
       router.refresh();
+      onSuccess?.();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong saving your pop.";
       setMessage({ ok: false, text: msg });
@@ -525,11 +564,25 @@ export function PopForm({
     >
       <div className="mb-4">
         <h2 className="text-lg font-extrabold text-foreground">
-          log a pop <span className="text-pink">+</span>
+          {backfill ? "log a past pop" : "log a pop"} <span className="text-pink">+</span>
         </h2>
       </div>
 
       <div className="flex flex-col gap-4">
+        {backfill && (
+          <div className="flex flex-col gap-1 text-sm font-semibold">
+            <span>when did you drink it?</span>
+            <input
+              type="datetime-local"
+              value={drankAtLocal}
+              onChange={(e) => setDrankAtLocal(e.target.value)}
+              max={toLocalDateTimeInputValue(new Date())}
+              className="rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
+            />
+            <p className="text-xs font-normal text-muted">pick the real time (not right now).</p>
+          </div>
+        )}
+
         <div className="flex flex-col gap-1 text-sm font-semibold" ref={flavorBoxRef}>
           <span>flavor</span>
           <div className="relative">

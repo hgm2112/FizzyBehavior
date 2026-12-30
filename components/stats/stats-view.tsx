@@ -787,14 +787,6 @@ function firstWeekday(year: number, month: number) {
   return new Date(year, month, 1).getDay(); // 0=Sun
 }
 
-function getMockCount(day: number, isMe: boolean): number {
-  // Deterministic mock pattern for preview.
-  const seed = (day * (isMe ? 7 : 11) + (isMe ? 3 : 5)) % 10;
-  if (seed === 0) return 3;
-  if (seed === 1 || seed === 2) return 2;
-  if (seed === 3 || seed === 4 || seed === 5) return 1;
-  return 0;
-}
 
 function dayColor(count: number) {
   if (count >= 3) return "bg-red-300 text-red-700";
@@ -807,28 +799,47 @@ function PersonCalendar({
   isMe,
   year,
   month,
+  logs,
 }: {
   profile: Profile;
   isMe: boolean;
   year: number;
   month: number;
+  logs: PopLog[];
 }) {
   const totalDays = daysInMonth(year, month);
   const start = firstWeekday(year, month);
   const today = new Date();
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
 
+  const countsByDay = new Map<number, number>();
+  for (const log of logs) {
+    const d = new Date(log.drank_at);
+    if (d.getFullYear() === year && d.getMonth() === month) {
+      const day = d.getDate();
+      countsByDay.set(day, (countsByDay.get(day) ?? 0) + 1);
+    }
+  }
+
   const cells: Array<{ day: number | null; count: number; future: boolean }> = [];
   for (let i = 0; i < start; i++) cells.push({ day: null, count: 0, future: false });
   for (let day = 1; day <= totalDays; day++) {
     const future = isCurrentMonth && day > today.getDate();
-    const count = future ? 0 : getMockCount(day, isMe);
+    const count = future ? 0 : (countsByDay.get(day) ?? 0);
     cells.push({ day, count, future });
   }
   while (cells.length % 7 !== 0) cells.push({ day: null, count: 0, future: false });
 
-  const weekTotal = isMe ? 9 : 6;
-  const monthTotal = isMe ? 24 : 18;
+  const monthTotal = Array.from(countsByDay.values()).reduce((sum, n) => sum + n, 0);
+  const startOfWeek = new Date(today);
+  startOfWeek.setHours(0, 0, 0, 0);
+  startOfWeek.setDate(today.getDate() - today.getDay());
+  const endOfWeek = new Date(startOfWeek);
+  endOfWeek.setDate(startOfWeek.getDate() + 7);
+  const weekTotal = logs.filter((log) => {
+    const t = new Date(log.drank_at).getTime();
+    return t >= startOfWeek.getTime() && t < endOfWeek.getTime();
+  }).length;
 
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
@@ -841,7 +852,7 @@ function PersonCalendar({
             {profile.display_name}
             {isMe && <span className="ml-2 text-sm font-semibold text-muted">(you)</span>}
           </h2>
-          <p className="text-xs text-muted">calendar (mock preview)</p>
+          <p className="text-xs text-muted">calendar</p>
         </div>
       </div>
 
@@ -1183,6 +1194,7 @@ export function StatsView({
                 isMe={p.id === profile.id}
                 year={year}
                 month={month}
+                logs={logs.filter((l) => l.user_id === p.id)}
               />
               <PopHistory
                 profile={p}
