@@ -6,7 +6,7 @@ import { computeStats } from "@/lib/stats";
 import { BADGES, computeBadgeCounts } from "@/lib/badges";
 import { formatDay, formatTime, isHomeLocation } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
-import { SodaCanSticker } from "@/components/collection/soda-can-sticker";
+import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopLog, Profile, UserBadgeAward } from "@/lib/types";
 
 type Tab = "highlights" | "ratings" | "calendar";
@@ -991,7 +991,7 @@ function PopHistory({
                                 </button>
                               ) : (
                                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-soft/40">
-                                  <SodaCanSticker color={getFlavorColor(pop.flavor)} className="h-8 w-auto" title={pop.flavor} />
+                                  <PopTypeSticker type={pop.type} color={getFlavorColor(pop.flavor)} className="h-8 w-auto" title={pop.flavor} />
                                 </div>
                               )}
                             </div>

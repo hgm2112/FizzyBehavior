@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatDay, formatTime, isHomeLocation } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
-import { SodaCanSticker } from "@/components/collection/soda-can-sticker";
+import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopLog } from "@/lib/types";
 import { DeletePopButton } from "@/components/pop-log/delete-pop-button";
 
@@ -82,7 +82,7 @@ export function PopCard({
           </button>
         ) : (
           <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
-            <SodaCanSticker color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
+            <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
           </div>
         )
       ) : pop.image_url ? (
@@ -95,8 +95,8 @@ export function PopCard({
           />
         </div>
       ) : (
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft text-3xl">
-          🥤
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
+          <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
         </div>
       )}
 
