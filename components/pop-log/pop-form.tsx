@@ -831,8 +831,16 @@ export function PopForm({
                 accept="image/*"
                 capture="environment"
                 onChange={handleFileChange}
-                className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-pink-soft file:px-4 file:py-2 file:text-sm file:font-bold file:text-pink-dark"
+                className="hidden"
               />
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex w-fit items-center gap-2 rounded-full bg-pink-soft px-4 py-2 text-sm font-bold text-pink-dark hover:bg-pink/20 disabled:opacity-60"
+              >
+                📷 open camera
+              </button>
               {uploading && <p className="text-xs text-muted">uploading your pop pic...</p>}
             </div>
           )}
@@ -844,8 +852,16 @@ export function PopForm({
                 type="file"
                 accept="image/*"
                 onChange={handleFileChange}
-                className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-pink-soft file:px-4 file:py-2 file:text-sm file:font-bold file:text-pink-dark"
+                className="hidden"
               />
+              <button
+                type="button"
+                onClick={() => uploadInputRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex w-fit items-center gap-2 rounded-full bg-pink-soft px-4 py-2 text-sm font-bold text-pink-dark hover:bg-pink/20 disabled:opacity-60"
+              >
+                🖼️ choose a photo
+              </button>
               {uploading && <p className="text-xs text-muted">uploading your pop pic...</p>}
             </div>
           )}
