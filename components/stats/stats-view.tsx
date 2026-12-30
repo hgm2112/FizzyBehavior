@@ -8,6 +8,7 @@ import { formatDay, formatTime, isHomeLocation, popDayDate, popDayKey } from "@/
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import { MonthlyWrapModal, isCompletedMonth } from "@/components/monthly-wrap";
+import { Avatar } from "@/components/avatar";
 import type { PopLog, Profile, UserBadgeAward } from "@/lib/types";
 
 type Tab = "highlights" | "ratings" | "calendar";
@@ -304,8 +305,8 @@ function PersonHighlights({
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-pink-soft text-xl">
-          {isMe ? "🌸" : "🫧"}
+        <div className="rounded-full border-2 border-white shadow-sm">
+          <Avatar config={profile.avatar_config} size={44} />
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-foreground">
@@ -601,8 +602,8 @@ function PersonRatings({
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-pink-soft text-xl">
-          {isMe ? "🌸" : "🫧"}
+        <div className="rounded-full border-2 border-white shadow-sm">
+          <Avatar config={profile.avatar_config} size={44} />
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-foreground">
@@ -809,8 +810,8 @@ function PersonCalendar({
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-pink-soft text-xl">
-          {isMe ? "🌸" : "🫧"}
+        <div className="rounded-full border-2 border-white shadow-sm">
+          <Avatar config={profile.avatar_config} size={44} />
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-foreground">
@@ -923,8 +924,8 @@ function PopHistory({
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-pink-soft text-xl">
-          {isMe ? "🌸" : "🫧"}
+        <div className="rounded-full border-2 border-white shadow-sm">
+          <Avatar config={profile.avatar_config} size={44} />
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-foreground">
