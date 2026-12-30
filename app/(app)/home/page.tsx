@@ -50,10 +50,12 @@ export default async function HomePage() {
   const todayLogs = logs.filter((l) => isSameLocalDay(l.drank_at, today));
   const myTodayCount = todayLogs.filter((l) => l.user_id === profile.id).length;
 
-  const memberToday = members.map((m) => {
-    const count = todayLogs.filter((l) => l.user_id === m.user_id).length;
-    return { ...m, count, color: dailyIntakeColor(count) };
-  });
+  const memberToday = members
+    .filter((m) => m.user_id !== profile.id)
+    .map((m) => {
+      const count = todayLogs.filter((l) => l.user_id === m.user_id).length;
+      return { ...m, count, color: dailyIntakeColor(count) };
+    });
 
   return (
     <div className="flex flex-col gap-6">
