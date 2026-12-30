@@ -54,7 +54,7 @@ export function PopFeed({
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {logs.slice(0, 30).map((pop) => (
+          {logs.slice(0, 10).map((pop) => (
             <PopCard
               key={pop.id}
               pop={pop}
