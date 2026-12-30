@@ -7,6 +7,7 @@ export type AvatarConfig = {
   color: string;
   eyeColor: string;
   mouthColor: string;
+  labelColor?: string;
 };
 
 export type Profile = {

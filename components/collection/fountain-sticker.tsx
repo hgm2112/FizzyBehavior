@@ -1,13 +1,9 @@
 export function FountainSticker({
   color = "#F4C6D7",
-  eyeColor = "#815E5D",
-  mouthColor = "#815E5D",
   className,
   title,
 }: {
   color?: string;
-  eyeColor?: string;
-  mouthColor?: string;
   className?: string;
   title?: string;
 }) {
@@ -326,16 +322,6 @@ export function FountainSticker({
 	<path fill="#FFFFFF" d="M300.967,289.317c1.582,1.204,1.161,1.42,1.075,3.465c-0.051,1.232,0.056,2.506,0.315,3.711
 		c0.903,4.178,1.651,8.34,2.405,12.538c0.146,0.81,0.361,1.607,0.555,2.406c-3.184-2.601-4.776-3.629-8.456-5.543
 		c-1.022-0.532-1.734-1.034-2.552-1.824C296.647,299.206,298.739,294.232,300.967,289.317z"/>
-  {/* cute face */}
-  <g transform="translate(318 520)">
-    <ellipse cx="0" cy="0" rx="10" ry="12" fill={eyeColor} />
-    <ellipse cx="58" cy="0" rx="10" ry="12" fill={eyeColor} />
-    <circle cx="3.5" cy="-3.5" r="3.8" fill="white" opacity="0.95" />
-    <circle cx="61.5" cy="-3.5" r="3.8" fill="white" opacity="0.95" />
-    <ellipse cx="-22" cy="18" rx="12" ry="7" fill="#F9B7C7" opacity="0.55" />
-    <ellipse cx="80" cy="18" rx="12" ry="7" fill="#F9B7C7" opacity="0.55" />
-    <path d="M 14 28 Q 29 44 44 28" fill="none" stroke={mouthColor} strokeWidth="7" strokeLinecap="round" />
-  </g>
 </g>
 
     </svg>

@@ -86,8 +86,6 @@ function FountainAvatar({ config, size, className }: { config: AvatarConfig; siz
       <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.06 }}>
         <FountainSticker
           color={config.color}
-          eyeColor={config.eyeColor}
-          mouthColor={config.mouthColor}
           className="h-[92%] w-auto"
         />
       </div>
@@ -105,8 +103,7 @@ function BottleAvatar({ config, size, className }: { config: AvatarConfig; size:
       <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: size * 0.04 }}>
         <BottleSticker
           color={config.color}
-          eyeColor={config.eyeColor}
-          mouthColor={config.mouthColor}
+          labelColor={config.labelColor}
           className="h-[94%] w-auto"
         />
       </div>

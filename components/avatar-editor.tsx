@@ -19,6 +19,7 @@ const DEFAULT_CONFIG: AvatarConfig = {
   color: "#F4C6D7",
   eyeColor: "#5C3B3B",
   mouthColor: "#8B4A5E",
+  labelColor: "#68E0EC",
 };
 
 function normalize(config: AvatarConfig | null | undefined): AvatarConfig | null {
@@ -75,7 +76,11 @@ export function AvatarEditor({
 
   function setType(type: AvatarType) {
     setUseDefault(false);
-    setConfig((c) => ({ ...c, type }));
+    setConfig((c) => ({
+      ...c,
+      type,
+      labelColor: c.labelColor ?? "#68E0EC",
+    }));
   }
 
   return (
@@ -134,18 +139,30 @@ export function AvatarEditor({
                 presets={MAIN_PRESETS}
                 onChange={(color) => setConfig((c) => ({ ...c, color }))}
               />
-              <ColorRow
-                label="eye color"
-                value={config.eyeColor}
-                presets={FACE_PRESETS}
-                onChange={(eyeColor) => setConfig((c) => ({ ...c, eyeColor }))}
-              />
-              <ColorRow
-                label="mouth color"
-                value={config.mouthColor}
-                presets={FACE_PRESETS}
-                onChange={(mouthColor) => setConfig((c) => ({ ...c, mouthColor }))}
-              />
+              {config.type === "bottle" && (
+                <ColorRow
+                  label="label color"
+                  value={config.labelColor ?? "#68E0EC"}
+                  presets={["#68E0EC", "#F4A7C1", "#BFE8D5", "#D7C6F3", "#F6E7A8", "#FFF3F7"]}
+                  onChange={(labelColor) => setConfig((c) => ({ ...c, labelColor }))}
+                />
+              )}
+              {(config.type === "can" || config.type === "bubble" || config.type === "star" || config.type === "cloud") && (
+                <>
+                  <ColorRow
+                    label="eye color"
+                    value={config.eyeColor}
+                    presets={FACE_PRESETS}
+                    onChange={(eyeColor) => setConfig((c) => ({ ...c, eyeColor }))}
+                  />
+                  <ColorRow
+                    label="mouth color"
+                    value={config.mouthColor}
+                    presets={FACE_PRESETS}
+                    onChange={(mouthColor) => setConfig((c) => ({ ...c, mouthColor }))}
+                  />
+                </>
+              )}
             </>
           )}
         </div>
