@@ -4,9 +4,14 @@ import { SquadView } from "@/components/squad/squad-view";
 
 export const instant = false;
 
-export default async function SquadPage() {
+export default async function SquadPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ member?: string }>;
+}) {
   await connection();
   const ctx = await ensureProfile();
+  const sp = await searchParams;
 
   if (!ctx) {
     return (
@@ -17,5 +22,5 @@ export default async function SquadPage() {
     );
   }
 
-  return <SquadView profile={ctx.profile} />;
+  return <SquadView profile={ctx.profile} selectedId={sp.member ?? null} />;
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { PopCard } from "@/components/pop-log/pop-card";
@@ -35,8 +36,8 @@ function makePop(partial: Partial<PopLog> & Pick<PopLog, "id" | "user_id" | "fla
   };
 }
 
-export function SquadView({ profile }: { profile: Profile }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function SquadView({ profile, selectedId }: { profile: Profile; selectedId: string | null }) {
+  const router = useRouter();
   const [showEmpty, setShowEmpty] = useState(false);
 
   const members: MockMember[] = useMemo(() => {
@@ -178,7 +179,7 @@ export function SquadView({ profile }: { profile: Profile }) {
   const selected = members.find((m) => m.id === selectedId) ?? null;
 
   if (selected) {
-    return <MemberView member={selected} onBack={() => setSelectedId(null)} />;
+    return <MemberView member={selected} onBack={() => router.push("/squad")} />;
   }
 
   if (showEmpty) {
@@ -196,7 +197,7 @@ export function SquadView({ profile }: { profile: Profile }) {
             <button
               key={member.id}
               type="button"
-              onClick={() => setSelectedId(member.id)}
+              onClick={() => router.push(`/squad?member=${encodeURIComponent(member.id)}`)}
               className="flex w-24 shrink-0 flex-col items-center rounded-2xl border border-card-border bg-background px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="relative">
