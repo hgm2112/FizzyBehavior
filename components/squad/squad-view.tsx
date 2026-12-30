@@ -267,7 +267,6 @@ function MemberView({ member, onBack }: { member: MockMember; onBack: () => void
           </div>
           <div>
             <h1 className="text-2xl font-extrabold text-foreground">{member.name}</h1>
-            <p className="text-sm text-muted">{member.isYou ? "that's you!" : "squad member"}</p>
           </div>
         </div>
       </div>
