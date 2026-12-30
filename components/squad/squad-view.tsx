@@ -1,21 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { PopCard } from "@/components/pop-log/pop-card";
-import type { AvatarConfig, PopLog, Profile } from "@/lib/types";
+import { isSameLocalDay } from "@/lib/utils";
+import type { AvatarConfig, PopLog, Profile, SquadMember } from "@/lib/types";
 
-type MockMember = {
+type MemberViewModel = {
   id: string;
   name: string;
   isYou?: boolean;
-  avatarConfig: AvatarConfig;
+  avatarConfig: AvatarConfig | null;
   todayCount: number;
   unlockedStickers: number;
   recentPops: PopLog[];
+};
+
+type Moment = {
+  key: string;
+  text: string;
+  at: number;
 };
 
 function dotColor(count: number) {
@@ -24,166 +31,163 @@ function dotColor(count: number) {
   return "bg-red-400";
 }
 
-function makePop(partial: Partial<PopLog> & Pick<PopLog, "id" | "user_id" | "flavor" | "type" | "drank_at" | "crispy" | "syrup" | "hit">): PopLog {
-  return {
-    squad_id: "mock-squad",
-    flavor_id: null,
-    location: null,
-    location_id: null,
-    image_url: null,
-    created_at: partial.drank_at,
-    ...partial,
-  };
+function localWeekKey(dateStr: string) {
+  const d = new Date(dateStr);
+  // week starting Sunday (matches calendar)
+  const start = new Date(d);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(d.getDate() - d.getDay());
+  return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
 }
 
-export function SquadView({ profile, selectedId }: { profile: Profile; selectedId: string | null }) {
+function pairKey(a: string, b: string) {
+  return [a, b].sort().join("::");
+}
+
+function pairLabel(myId: string, a: { id: string; name: string }, b: { id: string; name: string }) {
+  if (a.id === myId) return `you + ${b.name.toLowerCase()}`;
+  if (b.id === myId) return `you + ${a.name.toLowerCase()}`;
+  return `${a.name.toLowerCase()} + ${b.name.toLowerCase()}`;
+}
+
+function formatMomentTime(dateStr: string) {
+  return new Date(dateStr).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+}
+
+function computeMoments(myId: string, members: { id: string; name: string }[], logs: PopLog[]): Moment[] {
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const moments: Moment[] = [];
+  const seen = new Set<string>();
+
+  // Same-time sips: within 5 minutes, pair once per 5-min window.
+  const sortedDesc = [...logs].sort((a, b) => new Date(b.drank_at).getTime() - new Date(a.drank_at).getTime());
+  for (let i = 0; i < sortedDesc.length; i++) {
+    for (let j = i + 1; j < sortedDesc.length; j++) {
+      const a = sortedDesc[i];
+      const b = sortedDesc[j];
+      if (a.user_id === b.user_id) continue;
+      const ta = new Date(a.drank_at).getTime();
+      const tb = new Date(b.drank_at).getTime();
+      const diff = Math.abs(ta - tb);
+      if (diff > 5 * 60 * 1000) {
+        break; // sorted desc: b gets older as j increases
+      }
+      const ma = byId.get(a.user_id);
+      const mb = byId.get(b.user_id);
+      if (!ma || !mb) continue;
+      const windowKey = Math.floor(Math.min(ta, tb) / (5 * 60 * 1000));
+      const key = `sip:${pairKey(a.user_id, b.user_id)}:${windowKey}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const at = Math.max(ta, tb);
+      const when = formatMomentTime(at === ta ? a.drank_at : b.drank_at);
+      moments.push({
+        key,
+        at,
+        text: `${pairLabel(myId, ma, mb)} were both sipping a pop at ${when} 🫧`,
+      });
+    }
+  }
+
+  // Same flavor, same week: once per pair + flavor + week.
+  const flavorWeek = new Map<string, { flavor: string; week: string; users: Map<string, string>; at: number }>();
+  for (const log of logs) {
+    const flavor = log.flavor?.trim();
+    if (!flavor) continue;
+    const flavorNorm = flavor.toLowerCase();
+    const week = localWeekKey(log.drank_at);
+    const key = `${flavorNorm}::${week}`;
+    const at = new Date(log.drank_at).getTime();
+    const g = flavorWeek.get(key);
+    if (g) {
+      if (!g.users.has(log.user_id)) g.users.set(log.user_id, log.user_id);
+      if (at > g.at) g.at = at;
+    } else {
+      flavorWeek.set(key, { flavor: flavorNorm, week, users: new Map([[log.user_id, log.user_id]]), at });
+    }
+  }
+  for (const g of flavorWeek.values()) {
+    const userIds = Array.from(g.users.keys());
+    for (let i = 0; i < userIds.length; i++) {
+      for (let j = i + 1; j < userIds.length; j++) {
+        const ma = byId.get(userIds[i]);
+        const mb = byId.get(userIds[j]);
+        if (!ma || !mb) continue;
+        const key = `flavor:${pairKey(userIds[i], userIds[j])}:${g.flavor}:${g.week}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        moments.push({
+          key,
+          at: g.at,
+          text: `${pairLabel(myId, ma, mb)} were both sipping ${g.flavor} this week 👯`,
+        });
+      }
+    }
+  }
+
+  return moments.sort((a, b) => b.at - a.at).slice(0, 5);
+}
+
+export function SquadView({
+  profile,
+  squadId,
+  members,
+  logs,
+  selectedId,
+}: {
+  profile: Profile;
+  squadId: string | null;
+  members: SquadMember[];
+  logs: PopLog[];
+  selectedId: string | null;
+}) {
   const router = useRouter();
-  const [showEmpty, setShowEmpty] = useState(false);
 
-  const members: MockMember[] = useMemo(() => {
-    const youAvatar: AvatarConfig = profile.avatar_config ?? {
-      type: "can",
-      color: "#F4C6D7",
-      eyeColor: "#5C3B3B",
-      mouthColor: "#8B4A5E",
-    };
+  const roster: MemberViewModel[] = useMemo(() => {
+    const now = new Date();
+    const source = members.length > 0
+      ? members.map((m) => ({ id: m.user_id, name: m.profiles.display_name, avatarConfig: m.profiles.avatar_config }))
+      : [{ id: profile.id, name: profile.display_name || "you", avatarConfig: profile.avatar_config }];
 
-    const base = new Date("2026-12-29T12:00:00");
-    const todayAt = (h: number, m: number) => {
-      const d = new Date(base);
-      d.setHours(h, m, 0, 0);
-      return d.toISOString();
-    };
-    const yesterdayAt = (h: number, m: number) => {
-      const d = new Date(base);
-      d.setDate(d.getDate() - 1);
-      d.setHours(h, m, 0, 0);
-      return d.toISOString();
-    };
+    // Ensure "you" first
+    source.sort((a, b) => (a.id === profile.id ? -1 : b.id === profile.id ? 1 : a.name.localeCompare(b.name)));
 
-    return [
-      {
-        id: "you",
-        name: "you",
-        isYou: true,
-        avatarConfig: youAvatar,
-        todayCount: 1,
-        unlockedStickers: 8,
-        recentPops: [
-          makePop({
-            id: "you-1",
-            user_id: "you",
-            flavor: "coke zero",
-            type: "Can",
-            drank_at: todayAt(20, 12),
-            crispy: 8,
-            syrup: 4,
-            hit: 9,
-            image_url: "/cokezero1.jpg",
-          }),
-          makePop({
-            id: "you-2",
-            user_id: "you",
-            flavor: "sprite zero",
-            type: "Fountain",
-            drank_at: yesterdayAt(14, 30),
-            crispy: 9,
-            syrup: 6,
-            hit: 8,
-            location: "mcdonald's",
-          }),
-        ],
-      },
-      {
-        id: "anna",
-        name: "anna",
-        avatarConfig: { type: "star", color: "#F4C6D7", eyeColor: "#9B7DFF", mouthColor: "#F06C9B" },
-        todayCount: 2,
-        unlockedStickers: 12,
-        recentPops: [
-          makePop({
-            id: "anna-1",
-            user_id: "anna",
-            flavor: "coke zero",
-            type: "Can",
-            drank_at: todayAt(20, 12),
-            crispy: 8,
-            syrup: 4,
-            hit: 9,
-          }),
-          makePop({
-            id: "anna-2",
-            user_id: "anna",
-            flavor: "dr pepper",
-            type: "Fountain",
-            drank_at: todayAt(13, 5),
-            crispy: 7,
-            syrup: 8,
-            hit: 10,
-            location: "qt",
-          }),
-          makePop({
-            id: "anna-3",
-            user_id: "anna",
-            flavor: "diet coke",
-            type: "Glass Bottle",
-            drank_at: yesterdayAt(18, 40),
-            crispy: 7,
-            syrup: 5,
-            hit: 8,
-          }),
-        ],
-      },
-      {
-        id: "amy",
-        name: "amy",
-        avatarConfig: { type: "bubble", color: "#BFE8D5", eyeColor: "#59B8FF", mouthColor: "#63D2A3" },
-        todayCount: 3,
-        unlockedStickers: 5,
-        recentPops: [
-          makePop({
-            id: "amy-1",
-            user_id: "amy",
-            flavor: "dr pepper",
-            type: "Can",
-            drank_at: todayAt(15, 2),
-            crispy: 6,
-            syrup: 9,
-            hit: 9,
-          }),
-          makePop({
-            id: "amy-2",
-            user_id: "amy",
-            flavor: "root beer",
-            type: "Fountain",
-            drank_at: todayAt(12, 10),
-            crispy: 8,
-            syrup: 8,
-            hit: 7,
-          }),
-          makePop({
-            id: "amy-3",
-            user_id: "amy",
-            flavor: "fanta orange",
-            type: "Can",
-            drank_at: todayAt(9, 45),
-            crispy: 7,
-            syrup: 9,
-            hit: 8,
-          }),
-        ],
-      },
-    ];
-  }, [profile.avatar_config]);
+    return source.map((m) => {
+      const memberLogs = logs
+        .filter((l) => l.user_id === m.id)
+        .sort((a, b) => new Date(b.drank_at).getTime() - new Date(a.drank_at).getTime());
+      const todayCount = memberLogs.filter((l) => isSameLocalDay(l.drank_at, now)).length;
+      const unlockedStickers = new Set(
+        memberLogs
+          .map((l) => (l.flavor ?? "").trim().toLowerCase())
+          .filter(Boolean),
+      ).size;
+      return {
+        id: m.id,
+        name: m.id === profile.id ? "you" : m.name,
+        isYou: m.id === profile.id,
+        avatarConfig: m.avatarConfig,
+        todayCount,
+        unlockedStickers,
+        recentPops: memberLogs.slice(0, 10),
+      };
+    });
+  }, [members, logs, profile.id, profile.display_name, profile.avatar_config]);
 
-  const selected = members.find((m) => m.id === selectedId) ?? null;
+  const moments = useMemo(() => {
+    if (!squadId || members.length < 2) return [] as Moment[];
+    const memberNames = members.map((m) => ({ id: m.user_id, name: m.profiles.display_name || "friend" }));
+    return computeMoments(profile.id, memberNames, logs);
+  }, [squadId, members, logs, profile.id]);
+
+  const selected = roster.find((m) => m.id === selectedId) ?? null;
 
   if (selected) {
     return <MemberView member={selected} onBack={() => router.push("/squad")} />;
   }
 
-  if (showEmpty) {
-    return <EmptySquadState onShowMock={() => setShowEmpty(false)} />;
+  if (!squadId) {
+    return <EmptySquadState />;
   }
 
   return (
@@ -193,7 +197,7 @@ export function SquadView({ profile, selectedId }: { profile: Profile; selectedI
         <p className="mt-1 text-sm text-muted">tap someone to see their pop day.</p>
 
         <div className="mt-5 -mx-1 flex gap-4 overflow-x-auto px-1 pb-2">
-          {members.map((member) => (
+          {roster.map((member) => (
             <button
               key={member.id}
               type="button"
@@ -211,7 +215,7 @@ export function SquadView({ profile, selectedId }: { profile: Profile; selectedI
                 />
               </div>
               <p className="mt-3 w-full truncate text-sm font-extrabold text-foreground">
-                {member.isYou ? "you" : member.name}
+                {member.isYou ? "you" : member.name.toLowerCase()}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">
                 {member.todayCount} today
@@ -225,24 +229,23 @@ export function SquadView({ profile, selectedId }: { profile: Profile; selectedI
         <h2 className="text-lg font-extrabold text-foreground">squad moments 🫧</h2>
         <p className="mt-1 text-sm text-muted">little shared pop moments.</p>
 
-        <div className="mt-4 space-y-3">
-          <Moment text="you + anna both logged a pop at 8:12pm 🫧" />
-          <Moment text="you + amy tried dr pepper the same week 👯" />
-          <Moment text="anna + amy were both sipping at 2:05pm 🫧" />
-        </div>
+        {moments.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-card-border bg-background px-4 py-6 text-center">
+            <p className="text-sm text-foreground">no shared moments yet — log a pop around the same time as your friend! 🫧</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {moments.map((m) => (
+              <MomentRow key={m.key} text={m.text} />
+            ))}
+          </div>
+        )}
       </section>
-
-      <div className="flex items-center justify-center gap-3 text-[11px] text-muted">
-        <span>(mock preview)</span>
-        <button type="button" onClick={() => setShowEmpty(true)} className="font-semibold text-pink-dark hover:underline">
-          preview empty state
-        </button>
-      </div>
     </div>
   );
 }
 
-function Moment({ text }: { text: string }) {
+function MomentRow({ text }: { text: string }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-pink-soft/40 px-4 py-3">
       <span className="mt-0.5 text-sm">💞</span>
@@ -251,7 +254,7 @@ function Moment({ text }: { text: string }) {
   );
 }
 
-function MemberView({ member, onBack }: { member: MockMember; onBack: () => void }) {
+function MemberView({ member, onBack }: { member: MemberViewModel; onBack: () => void }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -305,7 +308,7 @@ function MemberView({ member, onBack }: { member: MockMember; onBack: () => void
   );
 }
 
-function EmptySquadState({ onShowMock }: { onShowMock: () => void }) {
+function EmptySquadState() {
   return (
     <div className="flex flex-col gap-4">
       <section className="rounded-3xl border border-card-border bg-card px-6 py-10 text-center shadow-sm">
@@ -321,9 +324,6 @@ function EmptySquadState({ onShowMock }: { onShowMock: () => void }) {
           go to settings to invite →
         </Link>
       </section>
-      <button type="button" onClick={onShowMock} className="text-center text-[11px] font-semibold text-pink-dark hover:underline">
-        back to mock preview
-      </button>
     </div>
   );
 }

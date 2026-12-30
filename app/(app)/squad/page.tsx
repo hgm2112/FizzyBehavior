@@ -1,6 +1,7 @@
 import { connection } from "next/server";
-import { ensureProfile } from "@/lib/data";
+import { getMySquad, getSquadPopLogs } from "@/lib/data";
 import { SquadView } from "@/components/squad/squad-view";
+import type { PopLog, SquadMember } from "@/lib/types";
 
 export const instant = false;
 
@@ -10,7 +11,7 @@ export default async function SquadPage({
   searchParams: Promise<{ member?: string }>;
 }) {
   await connection();
-  const ctx = await ensureProfile();
+  const ctx = await getMySquad();
   const sp = await searchParams;
 
   if (!ctx) {
@@ -22,5 +23,16 @@ export default async function SquadPage({
     );
   }
 
-  return <SquadView profile={ctx.profile} selectedId={sp.member ?? null} />;
+  const members: SquadMember[] = ctx.members ?? [];
+  const logs: PopLog[] = ctx.squadId ? await getSquadPopLogs(ctx.squadId) : [];
+
+  return (
+    <SquadView
+      profile={ctx.profile}
+      squadId={ctx.squadId}
+      members={members}
+      logs={logs}
+      selectedId={sp.member ?? null}
+    />
+  );
 }
