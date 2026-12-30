@@ -3,6 +3,7 @@ import { getMySquad, getSquadPopLogs, getMyPopLogs } from "@/lib/data";
 import { PopForm } from "@/components/pop-log/pop-form";
 import { PopFeed } from "@/components/pop-log/pop-feed";
 import { DailyPopCheck } from "@/components/daily-pop-check";
+import { MonthlyWrapEntry } from "@/components/monthly-wrap-entry";
 import { dailyIntakeColor, isSameLocalDay } from "@/lib/utils";
 import type { PopLog, Profile, SquadMember } from "@/lib/types";
 
@@ -57,7 +58,7 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="mb-3 text-sm font-semibold text-pink-dark">hi, {profile.display_name}! 👋</p>
+        <MonthlyWrapEntry displayName={profile.display_name} userId={profile.id} logs={logs} />
         <DailyPopCheck count={myTodayCount} />
 
         {squadId && memberToday.length > 0 && (

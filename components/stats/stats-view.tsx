@@ -7,6 +7,7 @@ import { BADGES, computeBadgeCounts } from "@/lib/badges";
 import { formatDay, formatTime, isHomeLocation } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
+import { MonthlyWrapModal, isCompletedMonth } from "@/components/monthly-wrap";
 import type { PopLog, Profile, UserBadgeAward } from "@/lib/types";
 
 type Tab = "highlights" | "ratings" | "calendar";
@@ -807,10 +808,11 @@ function PersonCalendar({
   month: number;
   logs: PopLog[];
 }) {
+  const [wrapOpen, setWrapOpen] = useState(false);
+  const [now] = useState(() => new Date());
   const totalDays = daysInMonth(year, month);
   const start = firstWeekday(year, month);
-  const today = new Date();
-  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+  const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
 
   const countsByDay = new Map<number, number>();
   for (const log of logs) {
@@ -824,16 +826,16 @@ function PersonCalendar({
   const cells: Array<{ day: number | null; count: number; future: boolean }> = [];
   for (let i = 0; i < start; i++) cells.push({ day: null, count: 0, future: false });
   for (let day = 1; day <= totalDays; day++) {
-    const future = isCurrentMonth && day > today.getDate();
+    const future = isCurrentMonth && day > now.getDate();
     const count = future ? 0 : (countsByDay.get(day) ?? 0);
     cells.push({ day, count, future });
   }
   while (cells.length % 7 !== 0) cells.push({ day: null, count: 0, future: false });
 
   const monthTotal = Array.from(countsByDay.values()).reduce((sum, n) => sum + n, 0);
-  const startOfWeek = new Date(today);
+  const startOfWeek = new Date(now);
   startOfWeek.setHours(0, 0, 0, 0);
-  startOfWeek.setDate(today.getDate() - today.getDay());
+  startOfWeek.setDate(now.getDate() - now.getDay());
   const endOfWeek = new Date(startOfWeek);
   endOfWeek.setDate(startOfWeek.getDate() + 7);
   const weekTotal = logs.filter((log) => {
@@ -892,7 +894,28 @@ function PersonCalendar({
             );
           })}
         </div>
+
+        {isCompletedMonth(year, month, now) && (
+          <div className="mt-4 border-t border-card-border pt-3">
+            <button
+              type="button"
+              onClick={() => setWrapOpen(true)}
+              className="text-sm font-semibold lowercase text-pink-dark hover:underline"
+            >
+              view your fizzy behavior →
+            </button>
+          </div>
+        )}
       </div>
+
+      {wrapOpen && (
+        <MonthlyWrapModal
+          year={year}
+          month={month}
+          logs={logs}
+          onClose={() => setWrapOpen(false)}
+        />
+      )}
     </section>
   );
 }
