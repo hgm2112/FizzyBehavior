@@ -1,3 +1,26 @@
+export const POP_DAY_CUTOFF_HOUR = 4;
+
+export function popDayDate(dateStr: string | Date): Date {
+  const d = typeof dateStr === "string" ? new Date(dateStr) : new Date(dateStr);
+  const shifted = new Date(d);
+  if (shifted.getHours() < POP_DAY_CUTOFF_HOUR) {
+    shifted.setDate(shifted.getDate() - 1);
+  }
+  return new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate());
+}
+
+export function popDayKey(dateStr: string | Date): string {
+  const d = popDayDate(dateStr);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function isSamePopDay(a: string | Date, b: string | Date): boolean {
+  return popDayKey(a) === popDayKey(b);
+}
+
 export function dailyIntakeColor(count: number): {
   label: string;
   emoji: string;
@@ -55,12 +78,8 @@ export function formatTime(dateStr: string): string {
 }
 
 export function isSameLocalDay(a: string, b: Date): boolean {
-  const d = new Date(a);
-  return (
-    d.getFullYear() === b.getFullYear() &&
-    d.getMonth() === b.getMonth() &&
-    d.getDate() === b.getDate()
-  );
+  // Pop day starts at 4:00am (late-night pops count as previous day).
+  return isSamePopDay(a, b);
 }
 
 export function dayName(index: number): string {

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { MonthlyWrapModal, monthKey, previousMonth } from "@/components/monthly-wrap";
+import { popDayDate } from "@/lib/utils";
 import type { PopLog } from "@/lib/types";
 
 export function MonthlyWrapEntry({
@@ -28,7 +29,7 @@ export function MonthlyWrapEntry({
     }
   });
 
-  const isEarlyInMonth = now.getDate() <= 7;
+  const isEarlyInMonth = popDayDate(now).getDate() <= 7;
   const showTakeover = isEarlyInMonth && !viewed;
 
   function openWrap() {

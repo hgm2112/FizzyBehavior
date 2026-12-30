@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { PopCard } from "@/components/pop-log/pop-card";
-import { isSameLocalDay } from "@/lib/utils";
+import { isSameLocalDay, popDayDate } from "@/lib/utils";
 import type { AvatarConfig, PopLog, Profile, SquadMember } from "@/lib/types";
 
 type MemberViewModel = {
@@ -32,10 +32,9 @@ function dotColor(count: number) {
 }
 
 function localWeekKey(dateStr: string) {
-  const d = new Date(dateStr);
+  const d = popDayDate(dateStr);
   // week starting Sunday (matches calendar)
   const start = new Date(d);
-  start.setHours(0, 0, 0, 0);
   start.setDate(d.getDate() - d.getDay());
   return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
 }

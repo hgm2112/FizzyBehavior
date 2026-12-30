@@ -1,5 +1,5 @@
 import type { PopLog } from "@/lib/types";
-import { dayName, hourLabel, isHomeLocation, titleCase } from "@/lib/utils";
+import { dayName, hourLabel, isHomeLocation, popDayDate, popDayKey, titleCase } from "@/lib/utils";
 
 export type PersonStats = {
   totalPops: number;
@@ -10,26 +10,18 @@ export type PersonStats = {
   topTimes: { label: string; count: number }[];
 };
 
-function localDateKey(dateStr: string): string {
-  const d = new Date(dateStr);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
 export function computeStats(logs: PopLog[]): PersonStats {
   if (logs.length === 0) {
     return { totalPops: 0, streak: 0, favoritePop: null, bestSpot: null, topDays: [], topTimes: [] };
   }
 
-  // Streak: consecutive local days with >=1 pop, ending today or yesterday.
-  const daySet = new Set(logs.map((l) => localDateKey(l.drank_at)));
-  const today = new Date();
-  const todayKey = localDateKey(today.toISOString());
+  // Streak: consecutive pop-days with >=1 pop, ending today or yesterday (4am boundary).
+  const daySet = new Set(logs.map((l) => popDayKey(l.drank_at)));
+  const today = popDayDate(new Date());
+  const todayKey = popDayKey(today);
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  const yesterdayKey = localDateKey(yesterday.toISOString());
+  const yesterdayKey = popDayKey(yesterday);
 
   let streak = 0;
   let cursor: Date | null = null;
@@ -37,7 +29,7 @@ export function computeStats(logs: PopLog[]): PersonStats {
   else if (daySet.has(yesterdayKey)) cursor = yesterday;
 
   if (cursor) {
-    while (daySet.has(localDateKey(cursor.toISOString()))) {
+    while (daySet.has(popDayKey(cursor))) {
       streak++;
       cursor.setDate(cursor.getDate() - 1);
     }
@@ -53,10 +45,10 @@ export function computeStats(logs: PopLog[]): PersonStats {
   }
   const favorite = [...flavorCounts.values()].sort((a, b) => b.count - a.count)[0];
 
-  // Top days of week
+  // Top days of week (by pop day)
   const dayCounts = new Array(7).fill(0) as number[];
   for (const l of logs) {
-    dayCounts[new Date(l.drank_at).getDay()]++;
+    dayCounts[popDayDate(l.drank_at).getDay()]++;
   }
   const topDays = dayCounts
     .map((count, i) => ({ label: dayName(i), count, i }))
@@ -65,7 +57,7 @@ export function computeStats(logs: PopLog[]): PersonStats {
     .slice(0, 3)
     .map(({ label, count }) => ({ label, count }));
 
-  // Top times of day (by hour)
+  // Top times of day (by actual hour)
   const hourCounts = new Array(24).fill(0) as number[];
   for (const l of logs) {
     hourCounts[new Date(l.drank_at).getHours()]++;

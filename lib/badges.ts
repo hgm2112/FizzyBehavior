@@ -1,4 +1,5 @@
 import type { PopLog } from "@/lib/types";
+import { popDayDate, popDayKey } from "@/lib/utils";
 
 export type BadgeCategory = "easy" | "medium" | "hard" | "long-term";
 
@@ -56,16 +57,11 @@ export const BADGES: BadgeDef[] = [
 export const BADGE_BY_ID = new Map(BADGES.map((b) => [b.id, b]));
 
 function localDateKey(dateStr: string): string {
-  const d = new Date(dateStr);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return popDayKey(dateStr);
 }
 
 function dayStartMs(dateStr: string): number {
-  const d = new Date(dateStr);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return popDayDate(dateStr).getTime();
 }
 
 function daysBetween(aMs: number, bMs: number): number {
@@ -80,7 +76,7 @@ function getSeason(month: number): "spring" | "summer" | "fall" | "winter" {
 }
 
 function calendarWeekKey(dateStr: string): string {
-  const d = new Date(dateStr);
+  const d = popDayDate(dateStr);
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   start.setDate(start.getDate() - start.getDay());
   return `${start.getFullYear()}-${start.getMonth() + 1}-${start.getDate()}`;
@@ -143,7 +139,7 @@ export function computeBadgeCounts(
     return h >= 4 && h < 10;
   }).length;
   const weekendCount = userLogs.filter((l) => {
-    const d = new Date(l.drank_at).getDay();
+    const d = popDayDate(l.drank_at).getDay();
     return d === 0 || d === 6;
   }).length;
 
@@ -200,7 +196,7 @@ export function computeBadgeCounts(
     }
   }
 
-  const seasons = new Set(userLogs.map((l) => getSeason(new Date(l.drank_at).getMonth())));
+  const seasons = new Set(userLogs.map((l) => getSeason(popDayDate(l.drank_at).getMonth())));
   const hasAllSeasons = (["spring", "summer", "fall", "winter"] as const).every((s) => seasons.has(s));
 
   const spotCounts = new Map<string, number>();

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { computeStats } from "@/lib/stats";
 import { BADGES, computeBadgeCounts } from "@/lib/badges";
-import { formatDay, formatTime, isHomeLocation } from "@/lib/utils";
+import { formatDay, formatTime, isHomeLocation, popDayDate, popDayKey } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import { MonthlyWrapModal, isCompletedMonth } from "@/components/monthly-wrap";
@@ -526,12 +526,12 @@ function PersonRatings({
 
   const trendMap = new Map<string, { label: string; total: number; count: number; t: number }>();
   for (const l of [...rated].sort((a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime())) {
-    const d = new Date(l.drank_at);
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const d = popDayDate(l.drank_at);
+    const key = popDayKey(l.drank_at);
     const label = d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
     const prev = trendMap.get(key);
     if (prev) { prev.total += l.hit; prev.count += 1; }
-    else trendMap.set(key, { label, total: l.hit, count: 1, t: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() });
+    else trendMap.set(key, { label, total: l.hit, count: 1, t: d.getTime() });
   }
   const trend: TrendPoint[] = Array.from(trendMap.values())
     .sort((a, b) => a.t - b.t)
@@ -542,12 +542,12 @@ function PersonRatings({
   for (const l of allLogs
     .filter((x) => x.crispy != null && x.syrup != null && x.hit != null)
     .sort((a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime())) {
-    const d = new Date(l.drank_at);
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const d = popDayDate(l.drank_at);
+    const key = popDayKey(l.drank_at);
     const label = d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
     const prev = squadTrendMap.get(key);
     if (prev) { prev.total += l.hit; prev.count += 1; }
-    else squadTrendMap.set(key, { label, total: l.hit, count: 1, t: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() });
+    else squadTrendMap.set(key, { label, total: l.hit, count: 1, t: d.getTime() });
   }
   const squadTrend: TrendPoint[] = Array.from(squadTrendMap.values())
     .sort((a, b) => a.t - b.t)
@@ -775,11 +775,12 @@ function PersonCalendar({
   const [now] = useState(() => new Date());
   const totalDays = daysInMonth(year, month);
   const start = firstWeekday(year, month);
-  const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
+  const todayPop = popDayDate(now);
+  const isCurrentMonth = todayPop.getFullYear() === year && todayPop.getMonth() === month;
 
   const countsByDay = new Map<number, number>();
   for (const log of logs) {
-    const d = new Date(log.drank_at);
+    const d = popDayDate(log.drank_at);
     if (d.getFullYear() === year && d.getMonth() === month) {
       const day = d.getDate();
       countsByDay.set(day, (countsByDay.get(day) ?? 0) + 1);
@@ -789,20 +790,19 @@ function PersonCalendar({
   const cells: Array<{ day: number | null; count: number; future: boolean }> = [];
   for (let i = 0; i < start; i++) cells.push({ day: null, count: 0, future: false });
   for (let day = 1; day <= totalDays; day++) {
-    const future = isCurrentMonth && day > now.getDate();
+    const future = isCurrentMonth && day > todayPop.getDate();
     const count = future ? 0 : (countsByDay.get(day) ?? 0);
     cells.push({ day, count, future });
   }
   while (cells.length % 7 !== 0) cells.push({ day: null, count: 0, future: false });
 
   const monthTotal = Array.from(countsByDay.values()).reduce((sum, n) => sum + n, 0);
-  const startOfWeek = new Date(now);
-  startOfWeek.setHours(0, 0, 0, 0);
-  startOfWeek.setDate(now.getDate() - now.getDay());
+  const startOfWeek = new Date(todayPop);
+  startOfWeek.setDate(todayPop.getDate() - todayPop.getDay());
   const endOfWeek = new Date(startOfWeek);
   endOfWeek.setDate(startOfWeek.getDate() + 7);
   const weekTotal = logs.filter((log) => {
-    const t = new Date(log.drank_at).getTime();
+    const t = popDayDate(log.drank_at).getTime();
     return t >= startOfWeek.getTime() && t < endOfWeek.getTime();
   }).length;
 
@@ -904,7 +904,7 @@ function PopHistory({
   const groups = (() => {
     const map = new Map<string, { key: string; year: number; month: number; items: PopLog[] }>();
     for (const log of logs) {
-      const d = new Date(log.drank_at);
+      const d = popDayDate(log.drank_at);
       const year = d.getFullYear();
       const month = d.getMonth();
       const key = `${year}-${String(month + 1).padStart(2, "0")}`;

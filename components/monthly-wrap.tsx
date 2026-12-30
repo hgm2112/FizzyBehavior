@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { computeStats } from "@/lib/stats";
+import { popDayDate } from "@/lib/utils";
 import type { PopLog } from "@/lib/types";
 
 export function monthKey(year: number, monthIndex: number) {
@@ -13,19 +14,21 @@ export function monthLabelLong(year: number, monthIndex: number) {
 }
 
 export function previousMonth(date: Date) {
-  const d = new Date(date.getFullYear(), date.getMonth() - 1, 1);
+  const base = popDayDate(date);
+  const d = new Date(base.getFullYear(), base.getMonth() - 1, 1);
   return { year: d.getFullYear(), month: d.getMonth() };
 }
 
 export function isCompletedMonth(year: number, monthIndex: number, now: Date) {
-  const firstOfCurrent = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const base = popDayDate(now);
+  const firstOfCurrent = new Date(base.getFullYear(), base.getMonth(), 1).getTime();
   const firstOfTarget = new Date(year, monthIndex, 1).getTime();
   return firstOfTarget < firstOfCurrent;
 }
 
 function logsForMonth(logs: PopLog[], year: number, monthIndex: number) {
   return logs.filter((l) => {
-    const d = new Date(l.drank_at);
+    const d = popDayDate(l.drank_at);
     return d.getFullYear() === year && d.getMonth() === monthIndex;
   });
 }
