@@ -44,10 +44,10 @@ export function PopCard({
               </p>
             )}
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h3 className="truncate text-sm font-extrabold text-foreground">{pop.flavor}</h3>
+              <h3 className="truncate text-sm font-extrabold text-foreground">{pop.flavor.toLowerCase()}</h3>
               <p className="text-[11px] text-muted">
                 {pop.type}
-                {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+                {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
               </p>
             </div>
           </div>
@@ -70,13 +70,13 @@ export function PopCard({
             type="button"
             onClick={() => setLightboxOpen(true)}
             className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft shadow-sm transition hover:scale-[1.02]"
-            aria-label={`open ${pop.flavor} photo`}
+            aria-label={`open ${pop.flavor.toLowerCase()} photo`}
             title="tap to enlarge"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={pop.image_url}
-              alt={`${pop.flavor} pop`}
+              alt={`${pop.flavor.toLowerCase()} pop`}
               className="h-full w-full object-cover"
             />
           </button>
@@ -90,7 +90,7 @@ export function PopCard({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={pop.image_url}
-            alt={`${pop.flavor} pop`}
+            alt={`${pop.flavor.toLowerCase()} pop`}
             className="h-full w-full object-cover"
           />
         </div>
@@ -109,11 +109,11 @@ export function PopCard({
               </p>
             )}
             <h3 className="truncate text-base font-extrabold text-foreground">
-              {pop.flavor}
+              {pop.flavor.toLowerCase()}
             </h3>
             <p className="text-xs text-muted">
               {pop.type}
-              {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+              {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
             </p>
           </div>
           {canDelete && <DeletePopButton id={pop.id} />}
@@ -131,7 +131,7 @@ export function PopCard({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onClick={() => setLightboxOpen(false)}
           role="dialog"
-          aria-label={`${pop.flavor} photo`}
+          aria-label={`${pop.flavor.toLowerCase()} photo`}
         >
           <div className="relative max-h-[85vh] w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <button
@@ -145,7 +145,7 @@ export function PopCard({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={pop.image_url}
-              alt={`${pop.flavor} pop`}
+              alt={`${pop.flavor.toLowerCase()} pop`}
               className="max-h-[85vh] w-full rounded-3xl border-4 border-white object-contain bg-white shadow-xl"
             />
           </div>

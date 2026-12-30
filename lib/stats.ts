@@ -1,5 +1,5 @@
 import type { PopLog } from "@/lib/types";
-import { dayName, hourLabel, isHomeLocation, popDayDate, popDayKey, titleCase } from "@/lib/utils";
+import { dayName, hourLabel, isHomeLocation, popDayDate, popDayKey } from "@/lib/utils";
 
 export type PersonStats = {
   totalPops: number;
@@ -41,7 +41,7 @@ export function computeStats(logs: PopLog[]): PersonStats {
     const key = l.flavor.trim().toLowerCase();
     const prev = flavorCounts.get(key);
     if (prev) prev.count++;
-    else flavorCounts.set(key, { label: titleCase(l.flavor), count: 1 });
+    else flavorCounts.set(key, { label: key, count: 1 });
   }
   const favorite = [...flavorCounts.values()].sort((a, b) => b.count - a.count)[0];
 
@@ -80,7 +80,7 @@ export function computeStats(logs: PopLog[]): PersonStats {
       prev.totalHit += l.hit;
       prev.count += 1;
     } else {
-      spotStats.set(key, { name: raw, totalHit: l.hit, count: 1 });
+      spotStats.set(key, { name: raw.toLowerCase(), totalHit: l.hit, count: 1 });
     }
   }
   const bestSpot =

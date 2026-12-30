@@ -53,7 +53,8 @@ export function CollectionView({
 
     // Seed with dictionary flavors
     for (const f of flavors) {
-      stats.set(flavorKey(f.name), { count: 0, lastDrankAt: null, name: f.name, photos: [] });
+      const displayName = f.name.toLowerCase();
+      stats.set(flavorKey(f.name), { count: 0, lastDrankAt: null, name: displayName, photos: [] });
     }
 
     // Tally logs
@@ -61,12 +62,14 @@ export function CollectionView({
       const name = log.flavor?.trim();
       if (!name) continue;
       const key = flavorKey(name);
+      const displayName = name.toLowerCase();
       const prev = stats.get(key);
       const addPhoto = (photos: string[]) => {
         if (log.image_url && !photos.includes(log.image_url)) photos.push(log.image_url);
       };
       if (prev) {
         prev.count += 1;
+        prev.name = displayName || prev.name;
         if (!prev.lastDrankAt || new Date(log.drank_at).getTime() > new Date(prev.lastDrankAt).getTime()) {
           prev.lastDrankAt = log.drank_at;
         }
@@ -76,7 +79,7 @@ export function CollectionView({
         stats.set(key, {
           count: 1,
           lastDrankAt: log.drank_at,
-          name,
+          name: displayName,
           photos: log.image_url ? [log.image_url] : [],
         });
       }
@@ -191,7 +194,7 @@ export function CollectionView({
                   ? "border-card-border bg-white/90 hover:-translate-y-0.5 hover:shadow-md"
                   : "border-card-border/70 bg-gray-100/70 opacity-70"
               }`}
-              aria-label={item.unlocked ? `choose sticker for ${item.name}` : `${item.name} locked`}
+              aria-label={item.unlocked ? `choose sticker for ${item.name.toLowerCase()}` : `${item.name.toLowerCase()} locked`}
             >
               <div className="flex h-20 w-20 items-center justify-center sm:h-24 sm:w-24">
                 {item.unlocked ? (
@@ -199,15 +202,15 @@ export function CollectionView({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={chosenPhoto}
-                      alt={item.name}
+                      alt={item.name.toLowerCase()}
                       className="h-20 w-20 rounded-full border-4 border-pink-soft object-cover shadow-sm sm:h-24 sm:w-24"
                     />
                   ) : (
-                    <SodaCanSticker color={item.color} className="h-full w-auto drop-shadow-sm" title={item.name} />
+                    <SodaCanSticker color={item.color} className="h-full w-auto drop-shadow-sm" title={item.name.toLowerCase()} />
                   )
                 ) : (
                   <div className="relative flex h-full w-full items-center justify-center grayscale opacity-60">
-                    <SodaCanSticker color="#D8D8D8" className="h-full w-auto" title={`${item.name} (locked)`} />
+                    <SodaCanSticker color="#D8D8D8" className="h-full w-auto" title={`${item.name.toLowerCase()} (locked)`} />
                     <span className="absolute text-lg font-extrabold text-gray-400">?</span>
                   </div>
                 )}

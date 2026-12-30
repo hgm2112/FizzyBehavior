@@ -964,8 +964,9 @@ function PopHistory({
                 {open && (
                   <div className="border-t border-card-border px-3 py-2">
                     {group.items.map((pop) => {
-                      const place = pop.location && !isHomeLocation(pop.location) ? pop.location : null;
+                      const place = pop.location && !isHomeLocation(pop.location) ? pop.location.toLowerCase() : null;
                       const expanded = expandedId === pop.id;
+                      const flavorLabel = pop.flavor.toLowerCase();
                       return (
                         <div
                           key={pop.id}
@@ -978,18 +979,18 @@ function PopHistory({
                                   type="button"
                                   onClick={() => {
                                     setLightboxUrl(pop.image_url!);
-                                    setLightboxAlt(`${pop.flavor} pop`);
+                                    setLightboxAlt(`${flavorLabel} pop`);
                                   }}
                                   className="h-10 w-10 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft"
-                                  aria-label={`open ${pop.flavor} photo`}
+                                  aria-label={`open ${flavorLabel} photo`}
                                   title="tap to view photo"
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={pop.image_url} alt={`${pop.flavor} pop`} className="h-full w-full object-cover" />
+                                  <img src={pop.image_url} alt={`${flavorLabel} pop`} className="h-full w-full object-cover" />
                                 </button>
                               ) : (
                                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-soft/40">
-                                  <PopTypeSticker type={pop.type} color={getFlavorColor(pop.flavor)} className="h-8 w-auto" title={pop.flavor} />
+                                  <PopTypeSticker type={pop.type} color={getFlavorColor(pop.flavor)} className="h-8 w-auto" title={flavorLabel} />
                                 </div>
                               )}
                             </div>
@@ -999,10 +1000,10 @@ function PopHistory({
                               onClick={() => setExpandedId(expanded ? null : pop.id)}
                               className="min-w-0 flex-1 text-left"
                               aria-expanded={expanded}
-                              aria-label={`show details for ${pop.flavor}`}
+                              aria-label={`show details for ${flavorLabel}`}
                             >
                               <div className="flex items-baseline justify-between gap-2">
-                                <p className="truncate text-sm font-bold text-foreground">{pop.flavor.toLowerCase()}</p>
+                                <p className="truncate text-sm font-bold text-foreground">{flavorLabel}</p>
                                 <div className="flex shrink-0 items-center gap-2">
                                   <p className="text-[11px] text-muted">{formatDay(pop.drank_at)}</p>
                                   <span className="text-[10px] font-bold text-muted">{expanded ? "▴" : "▾"}</span>

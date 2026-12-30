@@ -200,7 +200,7 @@ export function PopForm({
     (!selectedSpot || selectedSpot.name.toLowerCase() !== spotQuery.trim().toLowerCase());
 
   async function handleAddSpot() {
-    const name = spotQuery.trim().replace(/\s+/g, " ");
+    const name = spotQuery.trim().replace(/\s+/g, " ").toLowerCase();
     if (!name) return;
     setAddingSpot(true);
     setMessage(null);
@@ -245,7 +245,7 @@ export function PopForm({
   }
 
   async function handleAddFlavor() {
-    const name = flavorQuery.trim().replace(/\s+/g, " ");
+    const name = flavorQuery.trim().replace(/\s+/g, " ").toLowerCase();
     if (!name) return;
     setAddingFlavor(true);
     setMessage(null);
@@ -401,10 +401,10 @@ export function PopForm({
         .insert({
           user_id: user.id,
           squad_id: membership?.squad_id ?? null,
-          flavor: selectedFlavor.name,
+          flavor: selectedFlavor.name.toLowerCase(),
           flavor_id: selectedFlavor.id,
           type: typeVal,
-          location: resolvedSpot?.name ?? null,
+          location: resolvedSpot?.name.toLowerCase() ?? null,
           location_id: resolvedSpot?.id ?? null,
           crispy: crispyVal,
           syrup: syrupVal,
@@ -589,7 +589,7 @@ export function PopForm({
             <input
               value={flavorQuery}
               onChange={(e) => {
-                setFlavorQuery(e.target.value);
+                setFlavorQuery(e.target.value.toLowerCase());
                 setSelectedFlavor(null);
                 setFlavorOpen(true);
               }}
@@ -694,7 +694,7 @@ export function PopForm({
               <input
                 value={spotQuery}
                 onChange={(e) => {
-                  setSpotQuery(e.target.value);
+                  setSpotQuery(e.target.value.toLowerCase());
                   setSelectedSpot(null);
                   setSpotOpen(true);
                 }}
