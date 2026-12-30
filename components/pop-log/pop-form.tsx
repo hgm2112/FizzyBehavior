@@ -911,7 +911,7 @@ function ScaleInput({
           {value}/10
         </span>
       </div>
-      <p className="text-[10px] font-normal leading-tight text-muted/70">{description}</p>
+      <p className="min-h-0 text-[10px] font-normal leading-tight text-muted/70 sm:min-h-[3.25rem]">{description}</p>
       <input
         type="range"
         name={name}
