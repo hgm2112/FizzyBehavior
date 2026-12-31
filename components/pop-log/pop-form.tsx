@@ -55,6 +55,7 @@ export function PopForm({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notes, setNotes] = useState("");
   const [flavors, setFlavors] = useState<FlavorOption[]>([]);
   const [recentFlavors, setRecentFlavors] = useState<FlavorOption[]>([]);
   const [flavorQuery, setFlavorQuery] = useState("");
@@ -429,6 +430,7 @@ export function PopForm({
       }
 
       const editionVal = edition.trim().toLowerCase() || null;
+      const notesVal = notes.trim() || null;
       const isBackfill = !!backfill;
 
       const { data: inserted, error } = await supabase
@@ -446,10 +448,11 @@ export function PopForm({
           syrup: syrupVal,
           hit: hitVal,
           image_url: finalImageUrl,
+          notes: notesVal,
           drank_at: drankAtIso,
           is_backfill: isBackfill,
         })
-        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
+        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
         .single();
 
       if (error) {
@@ -463,7 +466,7 @@ export function PopForm({
         const insertedLog = inserted as unknown as PopLog;
         const myLogsRes = await supabase
           .from("pop_logs")
-          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
           .eq("user_id", user.id)
           .order("drank_at", { ascending: false })
           .limit(500);
@@ -471,7 +474,7 @@ export function PopForm({
         const squadLogsRes = membership?.squad_id
           ? await supabase
               .from("pop_logs")
-              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
               .eq("squad_id", membership.squad_id)
               .order("drank_at", { ascending: false })
               .limit(1000)
@@ -585,6 +588,7 @@ export function PopForm({
 
       formRef.current?.reset();
       setType("Can");
+      setNotes("");
       if (editionVal) {
         setEditions((prev) => [editionVal, ...prev.filter((e) => e !== editionVal)]);
       }
@@ -945,6 +949,19 @@ export function PopForm({
             />
           </div>
         </div>
+
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          notes (optional)
+          <textarea
+            name="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="any thoughts about this pop..."
+            maxLength={280}
+            rows={2}
+            className="rounded-2xl border border-card-border bg-background px-4 py-3 text-sm font-normal outline-none focus:border-pink"
+          />
+        </label>
 
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">photo (optional)</span>

@@ -77,6 +77,7 @@ export type PopLog = {
   syrup: number;
   hit: number;
   image_url: string | null;
+  notes: string | null;
   is_backfill: boolean;
   created_at: string;
   profiles?: Profile; // joined

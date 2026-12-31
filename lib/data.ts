@@ -135,15 +135,15 @@ export async function getSquadPopLogs(squadId: string) {
   try {
     const { supabase } = await getCurrentUser();
     const base =
-      "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
+      "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
     const social =
       `${base}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
     const baseNoBackfill =
-      "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
+      "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
     const socialNoBackfill =
       `${baseNoBackfill}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
     const baseNoEdition =
-      "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
+      "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
     const socialNoEdition =
       `${baseNoEdition}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
 
@@ -167,9 +167,9 @@ export async function getSquadPopLogs(squadId: string) {
 export async function getMyPopLogs(userId: string) {
   try {
     const { supabase } = await getCurrentUser();
-    const select = "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, created_at";
-    const selectNoBackfill = "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at";
-    const selectNoEdition = "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at";
+    const select = "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at";
+    const selectNoBackfill = "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at";
+    const selectNoEdition = "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at";
     for (const sel of [select, selectNoBackfill, selectNoEdition]) {
       const { data, error } = await supabase
         .from("pop_logs")

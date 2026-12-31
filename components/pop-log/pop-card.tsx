@@ -37,6 +37,7 @@ export function PopCard({
   const owner = pop.profiles?.display_name ?? "Someone";
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const name = popDisplayName(pop.flavor, pop.edition);
   const canColor = getFlavorColor(pop.flavor);
 
@@ -158,7 +159,19 @@ export function PopCard({
                   <span className="text-sm leading-none">💬</span>
                   <span>{comments.length}</span>
                 </button>
-                <div className="h-4" aria-hidden="true" />
+                {pop.notes?.trim() ? (
+                  <button
+                    type="button"
+                    onClick={() => setNoteOpen((v) => !v)}
+                    className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[13px] transition hover:bg-pink-soft/60"
+                    aria-label={noteOpen ? "hide note" : "show note"}
+                    title="note"
+                  >
+                    📝
+                  </button>
+                ) : (
+                  <div className="h-4" aria-hidden="true" />
+                )}
                 {canDelete && (
                   <button
                     type="button"
@@ -184,7 +197,21 @@ export function PopCard({
           </div>
         </div>
 
-        {showSocial && commentsOpen && (
+        {noteOpen && pop.notes?.trim() && (
+          <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2 text-[11px] text-foreground">
+            <span className="mr-1">📝</span>
+            <span className="font-semibold text-pink-dark">note:</span> {pop.notes}
+          </div>
+        )}
+
+        {noteOpen && pop.notes?.trim() && (
+        <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2 text-[11px] text-foreground">
+          <span className="mr-1">📝</span>
+          <span className="font-semibold text-pink-dark">note:</span> {pop.notes}
+        </div>
+      )}
+
+      {showSocial && commentsOpen && (
           <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2">
             {comments.length > 0 && (
               <div className="mb-2 flex flex-col gap-1.5">
@@ -324,7 +351,19 @@ export function PopCard({
                 <span className="text-sm leading-none">💬</span>
                 <span>{comments.length}</span>
               </button>
-              <div className="h-4" aria-hidden="true" />
+              {pop.notes?.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => setNoteOpen((v) => !v)}
+                  className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[13px] transition hover:bg-pink-soft/60"
+                  aria-label={noteOpen ? "hide note" : "show note"}
+                  title="note"
+                >
+                  📝
+                </button>
+              ) : (
+                <div className="h-4" aria-hidden="true" />
+              )}
               {canDelete && (
                 <button
                   type="button"

@@ -46,6 +46,7 @@ export function EditPopModal({
   const [imageUrl] = useState(pop.image_url ?? "");
   const [removePhoto, setRemovePhoto] = useState(false);
   const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
+  const [notes, setNotes] = useState(pop.notes ?? "");
   const [drankAtLocal, setDrankAtLocal] = useState(() => toLocalDateTimeInputValue(new Date(pop.drank_at)));
 
   const [pending, setPending] = useState(false);
@@ -255,6 +256,7 @@ export function EditPopModal({
           location: resolvedSpot?.name.toLowerCase() ?? null,
           location_id: resolvedSpot?.id ?? null,
           image_url: removePhoto ? null : (imageUrl.trim() || null),
+          notes: notes.trim() || null,
           ...(isBackfill ? { drank_at: drankAtIso } : {}),
         })
         .eq("id", pop.id)
@@ -267,7 +269,7 @@ export function EditPopModal({
       try {
         const myLogsRes = await supabase
           .from("pop_logs")
-          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
           .eq("user_id", user.id)
           .order("drank_at", { ascending: false })
           .limit(500);
@@ -281,7 +283,7 @@ export function EditPopModal({
         const squadLogsRes = membership?.squad_id
           ? await supabase
               .from("pop_logs")
-              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
               .eq("squad_id", membership.squad_id)
               .order("drank_at", { ascending: false })
               .limit(1000)
@@ -428,6 +430,18 @@ export function EditPopModal({
               </div>
             </div>
           )}
+
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            notes (optional)
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="any thoughts about this pop..."
+              maxLength={280}
+              rows={2}
+              className="rounded-2xl border border-card-border bg-background px-4 py-3 text-sm font-normal outline-none focus:border-pink"
+            />
+          </label>
 
           {imageUrl.trim() && !removePhoto && (
             <div className="flex flex-col gap-2 text-sm font-semibold">
