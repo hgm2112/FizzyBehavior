@@ -1,9 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { dailyIntakeColor, isSameLocalDay } from "@/lib/utils";
 import type { PopLog, SquadMember } from "@/lib/types";
+
+type MemberToday = (SquadMember & { profiles: { id: string; display_name: string } }) & {
+  count: number;
+  color: ReturnType<typeof dailyIntakeColor>;
+};
 
 export function TodayPopSection({
   logs,
@@ -16,7 +21,10 @@ export function TodayPopSection({
   profileId: string;
   showSquad: boolean;
 }) {
-  const { myTodayCount, memberToday } = useMemo(() => {
+  const [myTodayCount, setMyTodayCount] = useState(0);
+  const [memberToday, setMemberToday] = useState<MemberToday[]>([]);
+
+  useEffect(() => {
     const now = new Date();
     const todayLogs = logs.filter((l) => isSameLocalDay(l.drank_at, now));
     const myCount = todayLogs.filter((l) => l.user_id === profileId).length;
@@ -26,7 +34,9 @@ export function TodayPopSection({
         const count = todayLogs.filter((l) => l.user_id === m.user_id).length;
         return { ...m, count, color: dailyIntakeColor(count) };
       });
-    return { myTodayCount: myCount, memberToday: others };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- compute local-day counts after mount to avoid server timezone mismatch
+    setMyTodayCount(myCount);
+    setMemberToday(others);
   }, [logs, members, profileId]);
 
   return (
