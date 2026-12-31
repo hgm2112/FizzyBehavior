@@ -777,6 +777,11 @@ function PersonCalendar({
 }) {
   const [wrapOpen, setWrapOpen] = useState(false);
   const [now] = useState(() => new Date());
+  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [lightboxAlt, setLightboxAlt] = useState<string>("");
+
   const totalDays = daysInMonth(year, month);
   const start = firstWeekday(year, month);
   const todayPop = popDayDate(now);
@@ -809,6 +814,25 @@ function PersonCalendar({
     const t = popDayDate(log.drank_at).getTime();
     return t >= startOfWeek.getTime() && t < endOfWeek.getTime();
   }).length;
+
+  const groups = (() => {
+    const map = new Map<string, { key: string; year: number; month: number; items: PopLog[] }>();
+    for (const log of logs) {
+      const d = popDayDate(log.drank_at);
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const key = `${y}-${String(m + 1).padStart(2, "0")}`;
+      const g = map.get(key);
+      if (g) g.items.push(log);
+      else map.set(key, { key, year: y, month: m, items: [log] });
+    }
+    return Array.from(map.values()).sort((a, b) => (a.key < b.key ? 1 : -1));
+  })();
+
+  function isOpen(key: string, index: number) {
+    if (key in openMonths) return openMonths[key];
+    return index === 0;
+  }
 
   return (
     <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
@@ -875,6 +899,108 @@ function PersonCalendar({
         )}
       </div>
 
+      <div className="mt-6 border-t border-card-border pt-4">
+        <p className="text-sm font-extrabold lowercase text-foreground">pop history</p>
+        <p className="mt-1 text-xs text-muted">by month</p>
+
+        {groups.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-card-border bg-background px-4 py-6 text-center">
+            <p className="text-sm font-bold text-foreground">no pop history yet 🥤</p>
+            <p className="mt-1 text-xs text-muted">logged pops will show up here by month.</p>
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-col gap-3">
+            {groups.map((group, index) => {
+              const open = isOpen(group.key, index);
+              return (
+                <div key={group.key} className="rounded-2xl border border-card-border bg-background">
+                  <button
+                    type="button"
+                    onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                  >
+                    <div>
+                      <p className="text-sm font-extrabold lowercase text-foreground">
+                        {monthLabel(group.year, group.month)}
+                      </p>
+                      <p className="text-[11px] text-muted">{group.items.length} pop{group.items.length === 1 ? "" : "s"}</p>
+                    </div>
+                    <span className="text-sm font-bold text-muted">{open ? "−" : "+"}</span>
+                  </button>
+
+                  {open && (
+                    <div className="border-t border-card-border px-3 py-2">
+                      {group.items.map((pop) => {
+                        const place = pop.location && !isHomeLocation(pop.location) ? pop.location.toLowerCase() : null;
+                        const expanded = expandedId === pop.id;
+                        const flavorLabel = popDisplayName(pop.flavor, pop.edition);
+                        return (
+                          <div
+                            key={pop.id}
+                            className="border-b border-card-border/60 py-2 last:border-b-0"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+                                {pop.image_url ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setLightboxUrl(pop.image_url!);
+                                      setLightboxAlt(`${flavorLabel} pop`);
+                                    }}
+                                    className="h-10 w-10 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft"
+                                    aria-label={`open ${flavorLabel} photo`}
+                                    title="tap to view photo"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={pop.image_url} alt={`${flavorLabel} pop`} className="h-full w-full object-cover" />
+                                  </button>
+                                ) : (
+                                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-soft/40">
+                                    <PopTypeSticker type={pop.type} color={getFlavorColor(pop.flavor)} className="h-8 w-auto" title={flavorLabel} />
+                                  </div>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setExpandedId(expanded ? null : pop.id)}
+                                className="min-w-0 flex-1 text-left"
+                                aria-expanded={expanded}
+                                aria-label={`show details for ${flavorLabel}`}
+                              >
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <p className="truncate text-sm font-bold text-foreground">{flavorLabel}</p>
+                                  <div className="flex shrink-0 items-center gap-2">
+                                    <p className="text-[11px] text-muted">{formatDay(pop.drank_at)}</p>
+                                    <span className="text-[10px] font-bold text-muted">{expanded ? "▴" : "▾"}</span>
+                                  </div>
+                                </div>
+                                <p className="truncate text-[11px] text-muted">
+                                  {formatTime(pop.drank_at)} · {pop.type.toLowerCase()}{place ? ` · ${place}` : ""}
+                                </p>
+                              </button>
+                            </div>
+
+                            {expanded && (
+                              <div className="mt-2 ml-[52px] flex flex-wrap gap-1.5">
+                                <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">✨ crispy {pop.crispy}/10</span>
+                                <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">🍭 syrup {pop.syrup}/10</span>
+                                <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">💥 hit {pop.hit}/10</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {wrapOpen && (
         <MonthlyWrapModal
           year={year}
@@ -882,158 +1008,6 @@ function PersonCalendar({
           logs={logs}
           onClose={() => setWrapOpen(false)}
         />
-      )}
-    </section>
-  );
-}
-
-function monthLabelLong(year: number, month: number) {
-  return new Date(year, month, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" }).toLowerCase();
-}
-
-function PopHistory({
-  profile,
-  isMe,
-  logs,
-}: {
-  profile: Profile;
-  isMe: boolean;
-  logs: PopLog[];
-}) {
-  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [lightboxAlt, setLightboxAlt] = useState<string>("");
-
-  const groups = (() => {
-    const map = new Map<string, { key: string; year: number; month: number; items: PopLog[] }>();
-    for (const log of logs) {
-      const d = popDayDate(log.drank_at);
-      const year = d.getFullYear();
-      const month = d.getMonth();
-      const key = `${year}-${String(month + 1).padStart(2, "0")}`;
-      const g = map.get(key);
-      if (g) g.items.push(log);
-      else map.set(key, { key, year, month, items: [log] });
-    }
-    return Array.from(map.values()).sort((a, b) => (a.key < b.key ? 1 : -1));
-  })();
-
-  function isOpen(key: string, index: number) {
-    if (key in openMonths) return openMonths[key];
-    return index === 0; // newest open by default
-  }
-
-  return (
-    <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="rounded-full border-2 border-white shadow-sm">
-          <Avatar config={profile.avatar_config} size={44} />
-        </div>
-        <div>
-          <h2 className="text-xl font-extrabold text-foreground">
-            {profile.display_name}
-            {isMe && <span className="ml-2 text-sm font-semibold text-muted">(you)</span>}
-          </h2>
-          <p className="text-xs text-muted">pop history</p>
-        </div>
-      </div>
-
-      {groups.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-card-border bg-background px-4 py-6 text-center">
-          <p className="text-sm font-bold text-foreground">no pop history yet 🥤</p>
-          <p className="mt-1 text-xs text-muted">logged pops will show up here by month.</p>
-        </div>
-      ) : (
-        <div className="mt-5 flex flex-col gap-3">
-          {groups.map((group, index) => {
-            const open = isOpen(group.key, index);
-            return (
-              <div key={group.key} className="rounded-2xl border border-card-border bg-background">
-                <button
-                  type="button"
-                  onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-                >
-                  <div>
-                    <p className="text-sm font-extrabold lowercase text-foreground">
-                      {monthLabelLong(group.year, group.month)}
-                    </p>
-                    <p className="text-[11px] text-muted">{group.items.length} pop{group.items.length === 1 ? "" : "s"}</p>
-                  </div>
-                  <span className="text-sm font-bold text-muted">{open ? "−" : "+"}</span>
-                </button>
-
-                {open && (
-                  <div className="border-t border-card-border px-3 py-2">
-                    {group.items.map((pop) => {
-                      const place = pop.location && !isHomeLocation(pop.location) ? pop.location.toLowerCase() : null;
-                      const expanded = expandedId === pop.id;
-                      const flavorLabel = popDisplayName(pop.flavor, pop.edition);
-                      return (
-                        <div
-                          key={pop.id}
-                          className="border-b border-card-border/60 py-2 last:border-b-0"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
-                              {pop.image_url ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setLightboxUrl(pop.image_url!);
-                                    setLightboxAlt(`${flavorLabel} pop`);
-                                  }}
-                                  className="h-10 w-10 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft"
-                                  aria-label={`open ${flavorLabel} photo`}
-                                  title="tap to view photo"
-                                >
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={pop.image_url} alt={`${flavorLabel} pop`} className="h-full w-full object-cover" />
-                                </button>
-                              ) : (
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-soft/40">
-                                  <PopTypeSticker type={pop.type} color={getFlavorColor(pop.flavor)} className="h-8 w-auto" title={flavorLabel} />
-                                </div>
-                              )}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => setExpandedId(expanded ? null : pop.id)}
-                              className="min-w-0 flex-1 text-left"
-                              aria-expanded={expanded}
-                              aria-label={`show details for ${flavorLabel}`}
-                            >
-                              <div className="flex items-baseline justify-between gap-2">
-                                <p className="truncate text-sm font-bold text-foreground">{flavorLabel}</p>
-                                <div className="flex shrink-0 items-center gap-2">
-                                  <p className="text-[11px] text-muted">{formatDay(pop.drank_at)}</p>
-                                  <span className="text-[10px] font-bold text-muted">{expanded ? "▴" : "▾"}</span>
-                                </div>
-                              </div>
-                              <p className="truncate text-[11px] text-muted">
-                                {formatTime(pop.drank_at)} · {pop.type.toLowerCase()}{place ? ` · ${place}` : ""}
-                              </p>
-                            </button>
-                          </div>
-
-                          {expanded && (
-                            <div className="mt-2 ml-[52px] flex flex-wrap gap-1.5">
-                              <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">✨ crispy {pop.crispy}/10</span>
-                              <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">🍭 syrup {pop.syrup}/10</span>
-                              <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">💥 hit {pop.hit}/10</span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
       )}
 
       {lightboxUrl && (
@@ -1181,20 +1155,14 @@ export function StatsView({
           </div>
 
           {people.map((p) => (
-            <div key={p.id} className="flex flex-col gap-6">
-              <PersonCalendar
-                profile={p}
-                isMe={p.id === profile.id}
-                year={year}
-                month={month}
-                logs={logs.filter((l) => l.user_id === p.id)}
-              />
-              <PopHistory
-                profile={p}
-                isMe={p.id === profile.id}
-                logs={logs.filter((l) => l.user_id === p.id)}
-              />
-            </div>
+            <PersonCalendar
+              key={p.id}
+              profile={p}
+              isMe={p.id === profile.id}
+              year={year}
+              month={month}
+              logs={logs.filter((l) => l.user_id === p.id)}
+            />
           ))}
         </div>
       )}
