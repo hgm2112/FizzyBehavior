@@ -382,8 +382,9 @@ export function PopForm({
       }
 
       for (const [name, val] of [["crispy", crispyVal], ["syrup", syrupVal], ["hit", hitVal]] as const) {
-        if (!Number.isInteger(val) || val < 1 || val > 10) {
-          setMessage({ ok: false, text: `${name} must be between 1 and 10.` });
+        const isHalfStep = Number.isFinite(val) && (val * 2) === Math.round(val * 2);
+        if (!isHalfStep || val < 0.5 || val > 10) {
+          setMessage({ ok: false, text: `${name} must be between 0.5 and 10.` });
           return;
         }
       }
@@ -916,31 +917,33 @@ export function PopForm({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <ScaleInput
-            name="crispy"
-            label="crispy"
-            emoji="✨"
-            description="how sharp, crisp, and bubbly is the carbonation? that crispy crisp."
-            value={crispy}
-            onChange={setCrispy}
-          />
-          <ScaleInput
-            name="syrup"
-            label="syrup"
-            emoji="🍭"
-            description="how sweet and syrup-forward is the flavor?"
-            value={syrup}
-            onChange={setSyrup}
-          />
-          <ScaleInput
-            name="hit"
-            label="hit"
-            emoji="💥"
-            description="the ultimate fix. how much did it hit the spot?"
-            value={hit}
-            onChange={setHit}
-          />
+        <div className="rounded-2xl border border-card-border/60 bg-pink-soft/10 px-3 py-3">
+          <div className="grid gap-2">
+            <ScaleInput
+              name="crispy"
+              label="crispy"
+              emoji="✨"
+              description="how sharp, crisp, and bubbly is the carbonation? that crispy crisp."
+              value={crispy}
+              onChange={setCrispy}
+            />
+            <ScaleInput
+              name="syrup"
+              label="syrup"
+              emoji="🍭"
+              description="how sweet and syrup-forward is the flavor?"
+              value={syrup}
+              onChange={setSyrup}
+            />
+            <ScaleInput
+              name="hit"
+              label="hit"
+              emoji="💥"
+              description="the ultimate fix. how much did it hit the spot?"
+              value={hit}
+              onChange={setHit}
+            />
+          </div>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -1063,26 +1066,117 @@ function ScaleInput({
   value: number;
   onChange: (n: number) => void;
 }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef(false);
+  const movedRef = useRef(false);
+
+  function clampHalf(v: number) {
+    const stepped = Math.round(v * 2) / 2;
+    return Math.min(10, Math.max(0.5, stepped));
+  }
+
+  function valueFromPointer(clientX: number) {
+    const el = trackRef.current;
+    if (!el) return value;
+    const rect = el.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const raw = ratio * 10; // 0..10 across 10 bubbles
+    const half = clampHalf(raw);
+    return half < 0.5 ? 0.5 : half;
+  }
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    activeRef.current = true;
+    movedRef.current = false;
+    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+    onChange(valueFromPointer(e.clientX));
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!activeRef.current) return;
+    movedRef.current = true;
+    onChange(valueFromPointer(e.clientX));
+  }
+
+  function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (!activeRef.current) return;
+    activeRef.current = false;
+    // if it was a drag, finalize to half-step position
+    if (movedRef.current) {
+      onChange(valueFromPointer(e.clientX));
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      onChange(clampHalf(value + 0.5));
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      onChange(clampHalf(value - 0.5));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      onChange(0.5);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      onChange(10);
+    }
+  }
+
+  const display = Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, "");
+
   return (
-    <label className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-0">
       <div className="flex items-center justify-between text-sm font-semibold">
         <span>
           {emoji} {label}
         </span>
         <span className="rounded-full bg-pink-soft px-2 py-0.5 text-xs font-bold text-pink-dark">
-          {value}/10
+          {display} / 10
         </span>
       </div>
-      <p className="min-h-0 text-[10px] font-normal leading-tight text-muted/70 sm:min-h-[3.25rem]">{description}</p>
-      <input
-        type="range"
-        name={name}
-        min={1}
-        max={10}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="accent-[#f4a7c1]"
-      />
-    </label>
+      <p className="mt-0.5 text-[10px] font-normal leading-tight text-muted/70">{description}</p>
+
+      <input type="hidden" name={name} value={value} />
+
+      <div
+        ref={trackRef}
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={0.5}
+        aria-valuemax={10}
+        aria-valuenow={value}
+        aria-valuetext={`${display} out of 10`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
+        className="flex w-full max-w-[360px] touch-none select-none items-center justify-between gap-1.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-xl"
+      >
+        {Array.from({ length: 10 }, (_, i) => {
+          const bubbleNum = i + 1;
+          const fill = Math.min(1, Math.max(0, value - i)); // 0..1
+          return (
+            <div
+              key={bubbleNum}
+              className="relative h-[26px] w-[26px] shrink-0 overflow-hidden rounded-full border border-pink/25 bg-[radial-gradient(circle_at_35%_30%,rgba(255,255,255,0.95),rgba(255,235,242,0.45)_60%,rgba(244,167,193,0.12)_100%)] shadow-[inset_0_-2px_4px_rgba(244,167,193,0.18),0_1px_2px_rgba(244,167,193,0.18)]"
+              aria-hidden="true"
+            >
+              <div
+                className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#ef8fb2] via-[#f4a9c4] to-[#fbd4e3]"
+                style={{ height: `${fill * 100}%` }}
+              />
+              {/* glossy shine */}
+              <div className="pointer-events-none absolute left-[5px] top-[4px] h-[5px] w-[5px] rounded-full bg-white/90" />
+              <div className="pointer-events-none absolute left-[8px] top-[9px] h-[2px] w-[2px] rounded-full bg-white/70" />
+              <div className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/35" />
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
