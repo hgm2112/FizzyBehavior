@@ -6,6 +6,8 @@ import { CopyCodeButton } from "@/components/copy-code-button";
 import { BackButton } from "@/components/back-button";
 import { AvatarEditor } from "@/components/avatar-editor";
 import { ExportPopsButton } from "@/components/export-pops-button";
+import { ExportBadgesButton } from "@/components/export-badges-button";
+import { ExportCollectionButton } from "@/components/export-collection-button";
 import type { Profile } from "@/lib/types";
 
 export const instant = false;
@@ -94,10 +96,12 @@ export default async function SettingsPage() {
 
       <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <p className="text-sm font-semibold text-pink-dark">your data 📄</p>
-        <h2 className="mt-1 text-lg font-extrabold text-foreground">export your pops</h2>
-        <p className="mt-2 text-sm text-muted">download all your pop logs as a spreadsheet (csv).</p>
-        <div className="mt-4">
+        <h2 className="mt-1 text-lg font-extrabold text-foreground">export your stuff</h2>
+        <p className="mt-2 text-sm text-muted">download your pop logs, badges, or collection as a spreadsheet (csv).</p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <ExportPopsButton userId={profile.id} />
+          <ExportBadgesButton userId={profile.id} />
+          <ExportCollectionButton userId={profile.id} />
         </div>
       </section>
     </div>

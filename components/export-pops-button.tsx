@@ -20,7 +20,7 @@ export function ExportPopsButton({ userId }: { userId: string }) {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("pop_logs")
-        .select("drank_at, flavor, type, location, crispy, syrup, hit")
+        .select("drank_at, flavor, edition, type, location, temp, crispy, syrup, hit, notes")
         .eq("user_id", userId)
         .order("drank_at", { ascending: false });
 
@@ -30,7 +30,7 @@ export function ExportPopsButton({ userId }: { userId: string }) {
       }
 
       const rows = data ?? [];
-      const header = ["date", "time", "flavor", "type", "location", "crispy", "syrup", "hit"];
+      const header = ["date", "time", "flavor", "edition", "type", "location", "temp", "crispy", "syrup", "hit", "notes"];
       const lines = rows.map((row) => {
         const d = new Date(row.drank_at as string);
         const date = d.toLocaleDateString(undefined, { year: "numeric", month: "2-digit", day: "2-digit" });
@@ -40,11 +40,14 @@ export function ExportPopsButton({ userId }: { userId: string }) {
           date,
           time,
           (row.flavor as string | null) ?? "",
+          (row.edition as string | null) ?? "",
           (row.type as string | null) ?? "",
           location,
+          (row.temp as string | null) ?? "",
           row.crispy as number,
           row.syrup as number,
           row.hit as number,
+          (row.notes as string | null) ?? "",
         ].map(csvEscape).join(",");
       });
 
@@ -67,12 +70,12 @@ export function ExportPopsButton({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-1 flex-col gap-2">
       <button
         type="button"
         onClick={handleExport}
         disabled={pending}
-        className="inline-flex w-fit items-center rounded-full bg-pink-soft px-4 py-2 text-sm font-bold text-pink-dark hover:bg-pink/20 disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center rounded-full bg-pink-soft px-4 py-2 text-sm font-bold text-pink-dark hover:bg-pink/20 disabled:opacity-60"
       >
         {pending ? "exporting..." : "export my pops (.csv)"}
       </button>
