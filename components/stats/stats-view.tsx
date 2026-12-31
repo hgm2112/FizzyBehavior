@@ -983,10 +983,10 @@ function PersonCalendar({
                             </div>
 
                             {expanded && (
-                              <div className="mt-2 ml-[52px] flex flex-wrap gap-1.5">
-                                <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">✨ crispy {pop.crispy}/10</span>
-                                <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">🍭 syrup {pop.syrup}/10</span>
-                                <span className="rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">💥 hit {pop.hit}/10</span>
+                              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                                <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">✨ crispy {pop.crispy}/10</span>
+                                <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">🍭 syrup {pop.syrup}/10</span>
+                                <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">💥 hit {pop.hit}/10</span>
                               </div>
                             )}
                           </div>
