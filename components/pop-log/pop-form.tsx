@@ -1106,6 +1106,7 @@ function ScaleInput({
     e.preventDefault();
     activeRef.current = true;
     movedRef.current = false;
+    (e.currentTarget as HTMLDivElement).focus({ preventScroll: true });
     (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
     onChange(valueFromPointer(e.clientX));
   }
