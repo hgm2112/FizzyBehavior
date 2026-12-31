@@ -45,6 +45,7 @@ export function PopForm({
   const router = useRouter();
   const [drankAtLocal, setDrankAtLocal] = useState(() => (backfill ? defaultBackfillValue() : ""));
   const [type, setType] = useState("Can");
+  const [edition, setEdition] = useState("");
   const [crispy, setCrispy] = useState(7);
   const [syrup, setSyrup] = useState(7);
   const [hit, setHit] = useState(7);
@@ -66,11 +67,14 @@ export function PopForm({
   const [selectedSpot, setSelectedSpot] = useState<SpotOption | null>(null);
   const [spotOpen, setSpotOpen] = useState(false);
   const [addingSpot, setAddingSpot] = useState(false);
+  const [editions, setEditions] = useState<string[]>([]);
+  const [editionOpen, setEditionOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const flavorBoxRef = useRef<HTMLDivElement>(null);
   const spotBoxRef = useRef<HTMLDivElement>(null);
+  const editionBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +92,24 @@ export function PopForm({
         supabase.from("fountain_spots").select("id, name").order("name", { ascending: true }),
       ]);
 
+      const { data: editionRows } = await supabase
+        .from("pop_logs")
+        .select("edition")
+        .not("edition", "is", null)
+        .order("drank_at", { ascending: false })
+        .limit(200);
+
       if (cancelled) return;
+
+      const seenEditions = new Set<string>();
+      const editionList: string[] = [];
+      for (const row of (editionRows ?? []) as Array<{ edition: string | null }>) {
+        const val = (row.edition || "").trim().toLowerCase();
+        if (!val || seenEditions.has(val)) continue;
+        seenEditions.add(val);
+        editionList.push(val);
+      }
+      setEditions(editionList);
 
       const all = (allFlavors ?? []) as FlavorOption[];
       const allSpotOptions = ((allSpots ?? []) as SpotOption[]).filter((s) => !isHomeLocation(s.name));
@@ -149,6 +170,9 @@ export function PopForm({
       if (!spotBoxRef.current?.contains(e.target as Node)) {
         setSpotOpen(false);
       }
+      if (!editionBoxRef.current?.contains(e.target as Node)) {
+        setEditionOpen(false);
+      }
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
@@ -199,6 +223,12 @@ export function PopForm({
     spotQuery.trim().length > 0 &&
     !exactSpotMatch &&
     (!selectedSpot || selectedSpot.name.toLowerCase() !== spotQuery.trim().toLowerCase());
+
+  const filteredEditions = useMemo(() => {
+    const q = edition.trim().toLowerCase();
+    if (!q) return editions;
+    return editions.filter((e) => e.includes(q));
+  }, [editions, edition]);
 
   async function handleAddSpot() {
     const name = spotQuery.trim().replace(/\s+/g, " ").toLowerCase();
@@ -397,6 +427,8 @@ export function PopForm({
         return;
       }
 
+      const editionVal = edition.trim().toLowerCase() || null;
+
       const { data: inserted, error } = await supabase
         .from("pop_logs")
         .insert({
@@ -404,6 +436,7 @@ export function PopForm({
           squad_id: membership?.squad_id ?? null,
           flavor: selectedFlavor.name.toLowerCase(),
           flavor_id: selectedFlavor.id,
+          edition: editionVal,
           type: typeVal,
           location: resolvedSpot?.name.toLowerCase() ?? null,
           location_id: resolvedSpot?.id ?? null,
@@ -413,7 +446,7 @@ export function PopForm({
           image_url: finalImageUrl,
           drank_at: drankAtIso,
         })
-        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
         .single();
 
       if (error) {
@@ -427,7 +460,7 @@ export function PopForm({
         const insertedLog = inserted as unknown as PopLog;
         const myLogsRes = await supabase
           .from("pop_logs")
-          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
           .eq("user_id", user.id)
           .order("drank_at", { ascending: false })
           .limit(500);
@@ -435,7 +468,7 @@ export function PopForm({
         const squadLogsRes = membership?.squad_id
           ? await supabase
               .from("pop_logs")
-              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
               .eq("squad_id", membership.squad_id)
               .order("drank_at", { ascending: false })
               .limit(1000)
@@ -549,6 +582,10 @@ export function PopForm({
 
       formRef.current?.reset();
       setType("Can");
+      if (editionVal) {
+        setEditions((prev) => [editionVal, ...prev.filter((e) => e !== editionVal)]);
+      }
+      setEdition("");
       setCrispy(7);
       setSyrup(7);
       setHit(7);
@@ -694,6 +731,52 @@ export function PopForm({
             )}
           </div>
           <p className="text-xs font-normal text-muted">pick from the list so stats stay clean.</p>
+        </div>
+
+        <div className="flex flex-col gap-1 text-sm font-semibold" ref={editionBoxRef}>
+          <span>edition (optional)</span>
+          <div className="relative">
+            <input
+              type="text"
+              value={edition}
+              onChange={(e) => {
+                setEdition(e.target.value.toLowerCase());
+                setEditionOpen(true);
+              }}
+              onFocus={() => setEditionOpen(true)}
+              placeholder="christmas, summer, etc..."
+              maxLength={40}
+              className="w-full rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
+              autoComplete="off"
+            />
+
+            {editionOpen && filteredEditions.length > 0 && (
+              <div className="absolute z-20 mt-2 max-h-48 w-full overflow-auto rounded-2xl border border-card-border bg-white p-2 shadow-lg">
+                {edition.trim() === "" && (
+                  <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+                    used before
+                  </p>
+                )}
+                {filteredEditions.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setEdition(opt);
+                      setEditionOpen(false);
+                    }}
+                    className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm transition hover:bg-pink-soft/60 ${
+                      edition.trim().toLowerCase() === opt ? "bg-pink-soft/60 font-bold text-pink-dark" : "text-foreground"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <span className="text-xs font-normal text-muted">same flavor, special can/theme.</span>
         </div>
 
         <div className="flex flex-col gap-2 text-sm font-semibold">

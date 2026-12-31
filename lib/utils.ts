@@ -99,3 +99,9 @@ export function titleCase(s: string): string {
 export function isHomeLocation(name: string | null | undefined): boolean {
   return (name ?? "").trim().toLowerCase() === "home";
 }
+
+export function popDisplayName(flavor: string, edition?: string | null): string {
+  const base = (flavor || "").toLowerCase();
+  const ed = (edition || "").trim().toLowerCase();
+  return ed ? `${base} (${ed})` : base;
+}

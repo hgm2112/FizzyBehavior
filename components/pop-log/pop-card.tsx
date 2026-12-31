@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDay, formatTime, isHomeLocation } from "@/lib/utils";
+import { formatDay, formatTime, isHomeLocation, popDisplayName } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopComment, PopLog } from "@/lib/types";
@@ -36,6 +36,7 @@ export function PopCard({
 }) {
   const owner = pop.profiles?.display_name ?? "Someone";
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const name = popDisplayName(pop.flavor, pop.edition);
   const canColor = getFlavorColor(pop.flavor);
 
   const [likedByMe, setLikedByMe] = useState(
@@ -117,7 +118,7 @@ export function PopCard({
               </p>
             )}
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h3 className="truncate text-sm font-extrabold text-foreground">{pop.flavor.toLowerCase()}</h3>
+              <h3 className="truncate text-sm font-extrabold text-foreground">{name}</h3>
               <p className="text-[11px] text-muted">
                 {pop.type}
                 {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
@@ -217,19 +218,19 @@ export function PopCard({
                 type="button"
                 onClick={() => setLightboxOpen(true)}
                 className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft shadow-sm transition hover:scale-[1.02]"
-                aria-label={`open ${pop.flavor.toLowerCase()} photo`}
+                aria-label={`open ${name} photo`}
                 title="tap to enlarge"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={pop.image_url}
-                  alt={`${pop.flavor.toLowerCase()} pop`}
+                  alt={`${name} pop`}
                   className="h-full w-full object-cover"
                 />
               </button>
             ) : (
               <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
-                <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
+                <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={name} />
               </div>
             )
           ) : pop.image_url ? (
@@ -237,19 +238,19 @@ export function PopCard({
               type="button"
               onClick={() => setLightboxOpen(true)}
               className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-card-border bg-pink-soft transition hover:scale-[1.02]"
-              aria-label={`open ${pop.flavor.toLowerCase()} photo`}
+              aria-label={`open ${name} photo`}
               title="tap to enlarge"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={pop.image_url}
-                alt={`${pop.flavor.toLowerCase()} pop`}
+                alt={`${name} pop`}
                 className="h-full w-full object-cover"
               />
             </button>
           ) : (
             <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
-              <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
+              <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={name} />
             </div>
           )}
 
@@ -260,7 +261,7 @@ export function PopCard({
               </p>
             )}
             <h3 className="truncate text-base font-extrabold text-foreground">
-              {pop.flavor.toLowerCase()}
+              {name}
             </h3>
             <p className="text-xs text-muted">
               {pop.type}
@@ -354,7 +355,7 @@ export function PopCard({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onClick={() => setLightboxOpen(false)}
           role="dialog"
-          aria-label={`${pop.flavor.toLowerCase()} photo`}
+          aria-label={`${name} photo`}
         >
           <div className="relative max-h-[85vh] w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <button
@@ -368,7 +369,7 @@ export function PopCard({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={pop.image_url}
-              alt={`${pop.flavor.toLowerCase()} pop`}
+              alt={`${name} pop`}
               className="max-h-[85vh] w-full rounded-3xl border-4 border-white object-contain bg-white shadow-xl"
             />
           </div>

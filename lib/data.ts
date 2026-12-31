@@ -135,9 +135,13 @@ export async function getSquadPopLogs(squadId: string) {
   try {
     const { supabase } = await getCurrentUser();
     const baseSelect =
-      "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
+      "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
     const socialSelect =
       `${baseSelect}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
+    const baseNoEdition =
+      "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
+    const socialNoEdition =
+      `${baseNoEdition}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
 
     const { data, error } = await supabase
       .from("pop_logs")
@@ -146,17 +150,31 @@ export async function getSquadPopLogs(squadId: string) {
       .order("drank_at", { ascending: false });
 
     if (error) {
-      // Fallback if social tables aren't created yet.
-      const fallback = await supabase
+      // Fallback if edition or social tables aren't created yet.
+      const fallbackSocial = await supabase
+        .from("pop_logs")
+        .select(socialNoEdition)
+        .eq("squad_id", squadId)
+        .order("drank_at", { ascending: false });
+      if (!fallbackSocial.error) return (fallbackSocial.data ?? []) as unknown as PopLog[];
+
+      const fallbackBase = await supabase
         .from("pop_logs")
         .select(baseSelect)
         .eq("squad_id", squadId)
         .order("drank_at", { ascending: false });
-      if (fallback.error) {
+      if (!fallbackBase.error) return (fallbackBase.data ?? []) as unknown as PopLog[];
+
+      const fallbackBaseNoEdition = await supabase
+        .from("pop_logs")
+        .select(baseNoEdition)
+        .eq("squad_id", squadId)
+        .order("drank_at", { ascending: false });
+      if (fallbackBaseNoEdition.error) {
         console.error("getSquadPopLogs error:", error);
         return [] as PopLog[];
       }
-      return (fallback.data ?? []) as unknown as PopLog[];
+      return (fallbackBaseNoEdition.data ?? []) as unknown as PopLog[];
     }
     return (data ?? []) as unknown as PopLog[];
   } catch (err) {
@@ -170,12 +188,20 @@ export async function getMyPopLogs(userId: string) {
     const { supabase } = await getCurrentUser();
     const { data, error } = await supabase
       .from("pop_logs")
-      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
       .eq("user_id", userId)
       .order("drank_at", { ascending: false });
     if (error) {
-      console.error("getMyPopLogs error:", error);
-      return [] as PopLog[];
+      const fallback = await supabase
+        .from("pop_logs")
+        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+        .eq("user_id", userId)
+        .order("drank_at", { ascending: false });
+      if (fallback.error) {
+        console.error("getMyPopLogs error:", error);
+        return [] as PopLog[];
+      }
+      return (fallback.data ?? []) as unknown as PopLog[];
     }
     return (data ?? []) as unknown as PopLog[];
   } catch (err) {

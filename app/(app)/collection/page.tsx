@@ -30,6 +30,7 @@ export default async function CollectionPage() {
       logs={logs.map((l) => ({
         flavor_id: l.flavor_id,
         flavor: l.flavor,
+        edition: l.edition,
         drank_at: l.drank_at,
         image_url: l.image_url,
       }))}

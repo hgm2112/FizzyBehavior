@@ -10,6 +10,7 @@ import type { PopFlavor } from "@/lib/types";
 type FlavorLog = {
   flavor_id: string | null;
   flavor: string | null;
+  edition?: string | null;
   drank_at: string;
   image_url: string | null;
 };
@@ -43,18 +44,19 @@ export function CollectionView({
     return map;
   });
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
   const { items, unlockedCount } = useMemo(() => {
     const stats = new Map<
       string,
-      { count: number; lastDrankAt: string | null; name: string; photos: string[] }
+      { count: number; lastDrankAt: string | null; name: string; photos: string[]; editions: Map<string, number> }
     >();
 
     // Seed with dictionary flavors
     for (const f of flavors) {
       const displayName = f.name.toLowerCase();
-      stats.set(flavorKey(f.name), { count: 0, lastDrankAt: null, name: displayName, photos: [] });
+      stats.set(flavorKey(f.name), { count: 0, lastDrankAt: null, name: displayName, photos: [], editions: new Map() });
     }
 
     // Tally logs
@@ -67,6 +69,7 @@ export function CollectionView({
       const addPhoto = (photos: string[]) => {
         if (log.image_url && !photos.includes(log.image_url)) photos.push(log.image_url);
       };
+      const editionName = (log.edition || "").trim().toLowerCase();
       if (prev) {
         prev.count += 1;
         prev.name = displayName || prev.name;
@@ -74,13 +77,17 @@ export function CollectionView({
           prev.lastDrankAt = log.drank_at;
         }
         addPhoto(prev.photos);
+        if (editionName) prev.editions.set(editionName, (prev.editions.get(editionName) ?? 0) + 1);
       } else {
         // Flavor logged but not in dictionary (should be rare) - still show it
+        const editions = new Map<string, number>();
+        if (editionName) editions.set(editionName, 1);
         stats.set(key, {
           count: 1,
           lastDrankAt: log.drank_at,
           name: displayName,
           photos: log.image_url ? [log.image_url] : [],
+          editions,
         });
       }
     }
@@ -90,6 +97,9 @@ export function CollectionView({
       ...s,
       unlocked: s.count > 0,
       color: getFlavorColor(s.name),
+      editionList: Array.from(s.editions.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     }));
 
     const unlockedCount = list.filter((x) => x.unlocked).length;
@@ -182,55 +192,87 @@ export function CollectionView({
         {items.map((item) => {
           const hasChoice = Object.prototype.hasOwnProperty.call(choices, item.key);
           const chosenPhoto = item.unlocked && hasChoice ? (choices[item.key] ?? null) : null;
+          const isOpen = !!expanded[item.key];
+          const hasEditions = item.editionList.length > 0;
           return (
-            <button
+            <div
               key={item.key}
-              type="button"
-              onClick={() => {
-                if (item.unlocked) setPickerFor(item.key);
-              }}
-              className={`relative flex aspect-square flex-col items-center justify-center rounded-3xl border px-3 py-4 text-center shadow-sm transition ${
+              className={`relative flex flex-col rounded-3xl border px-3 py-4 text-center shadow-sm transition ${
                 item.unlocked
-                  ? "border-card-border bg-white/90 hover:-translate-y-0.5 hover:shadow-md"
+                  ? "border-card-border bg-white/90"
                   : "border-card-border/70 bg-gray-100/70 opacity-70"
               }`}
-              aria-label={item.unlocked ? `choose sticker for ${item.name.toLowerCase()}` : `${item.name.toLowerCase()} locked`}
             >
-              <div className="flex h-20 w-20 items-center justify-center sm:h-24 sm:w-24">
-                {item.unlocked ? (
-                  chosenPhoto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={chosenPhoto}
-                      alt={item.name.toLowerCase()}
-                      className="h-20 w-20 rounded-full border-4 border-pink-soft object-cover shadow-sm sm:h-24 sm:w-24"
-                    />
+              <button
+                type="button"
+                onClick={() => {
+                  if (item.unlocked) setPickerFor(item.key);
+                }}
+                className={`flex flex-col items-center justify-center ${item.unlocked ? "hover:-translate-y-0.5 transition" : ""}`}
+                aria-label={item.unlocked ? `choose sticker for ${item.name.toLowerCase()}` : `${item.name.toLowerCase()} locked`}
+              >
+                <div className="flex h-20 w-20 items-center justify-center sm:h-24 sm:w-24">
+                  {item.unlocked ? (
+                    chosenPhoto ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={chosenPhoto}
+                        alt={item.name.toLowerCase()}
+                        className="h-20 w-20 rounded-full border-4 border-pink-soft object-cover shadow-sm sm:h-24 sm:w-24"
+                      />
+                    ) : (
+                      <SodaCanSticker color={item.color} className="h-full w-auto drop-shadow-sm" title={item.name.toLowerCase()} />
+                    )
                   ) : (
-                    <SodaCanSticker color={item.color} className="h-full w-auto drop-shadow-sm" title={item.name.toLowerCase()} />
-                  )
-                ) : (
-                  <div className="relative flex h-full w-full items-center justify-center grayscale opacity-60">
-                    <SodaCanSticker color="#D8D8D8" className="h-full w-auto" title={`${item.name.toLowerCase()} (locked)`} />
-                    <span className="absolute text-lg font-extrabold text-gray-400">?</span>
-                  </div>
-                )}
-              </div>
+                    <div className="relative flex h-full w-full items-center justify-center grayscale opacity-60">
+                      <SodaCanSticker color="#D8D8D8" className="h-full w-auto" title={`${item.name.toLowerCase()} (locked)`} />
+                      <span className="absolute text-lg font-extrabold text-gray-400">?</span>
+                    </div>
+                  )}
+                </div>
 
-              <div className="mt-3">
-                <p className={`text-sm font-extrabold leading-tight ${item.unlocked ? "text-foreground" : "text-gray-400"}`}>
-                  {item.name.toLowerCase()}
-                </p>
-                <p className="mt-1 text-[11px] text-muted">
-                  {item.unlocked ? (chosenPhoto ? "your photo" : "can sticker") : "locked"}
-                </p>
-              </div>
+                <div className="mt-3">
+                  <p className={`text-sm font-extrabold leading-tight ${item.unlocked ? "text-foreground" : "text-gray-400"}`}>
+                    {item.name.toLowerCase()}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    {item.unlocked ? (chosenPhoto ? "your photo" : "can sticker") : "locked"}
+                  </p>
+                </div>
+              </button>
 
               {item.unlocked && (
-                <span className="absolute bottom-3 right-3 rounded-full bg-pink-soft px-2 py-1 text-[10px] font-extrabold text-pink-dark">
+                <span className="absolute right-3 top-3 rounded-full bg-pink-soft px-2 py-1 text-[10px] font-extrabold text-pink-dark">
                   x{item.count}
                 </span>
               )}
-            </button>
+
+              {hasEditions && (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
+                    className="mx-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-muted hover:bg-pink-soft/50"
+                    aria-expanded={isOpen}
+                    aria-label={`${isOpen ? "hide" : "show"} editions for ${item.name.toLowerCase()}`}
+                  >
+                    <span>editions</span>
+                    <span aria-hidden="true">{isOpen ? "▴" : "▾"}</span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="mt-2 rounded-2xl bg-pink-soft/35 px-2 py-2 text-left">
+                      {item.editionList.map((ed) => (
+                        <div key={ed.name} className="flex items-center justify-between gap-2 px-1 py-0.5 text-[10px]">
+                          <span className="truncate text-foreground">{ed.name}</span>
+                          <span className="shrink-0 font-bold text-pink-dark">x{ed.count}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>

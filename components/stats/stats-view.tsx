@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { computeStats } from "@/lib/stats";
 import { BADGES, computeBadgeCounts } from "@/lib/badges";
-import { formatDay, formatTime, isHomeLocation, popDayDate, popDayKey } from "@/lib/utils";
+import { formatDay, formatTime, isHomeLocation, popDayDate, popDayKey, popDisplayName } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import { MonthlyWrapModal, isCompletedMonth } from "@/components/monthly-wrap";
@@ -969,7 +969,7 @@ function PopHistory({
                     {group.items.map((pop) => {
                       const place = pop.location && !isHomeLocation(pop.location) ? pop.location.toLowerCase() : null;
                       const expanded = expandedId === pop.id;
-                      const flavorLabel = pop.flavor.toLowerCase();
+                      const flavorLabel = popDisplayName(pop.flavor, pop.edition);
                       return (
                         <div
                           key={pop.id}

@@ -69,6 +69,7 @@ export type PopLog = {
   drank_at: string;
   flavor: string;
   flavor_id: string | null;
+  edition: string | null;
   type: PopType;
   location: string | null;
   location_id: string | null;
