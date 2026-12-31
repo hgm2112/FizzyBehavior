@@ -158,13 +158,24 @@ export function PopCard({
                   <span className="text-sm leading-none">💬</span>
                   <span>{comments.length}</span>
                 </button>
+                <div className="h-4" aria-hidden="true" />
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setEditOpen(true)}
+                    className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted hover:bg-pink-soft/60 hover:text-pink-dark"
+                    aria-label="edit pop"
+                  >
+                    edit
+                  </button>
+                )}
               </>
             )}
-            {canDelete && (
+            {!showSocial && canDelete && (
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
-                className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted translate-x-[2px] hover:bg-pink-soft/60 hover:text-pink-dark"
+                className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted hover:bg-pink-soft/60 hover:text-pink-dark"
                 aria-label="edit pop"
               >
                 edit
@@ -313,13 +324,24 @@ export function PopCard({
                 <span className="text-sm leading-none">💬</span>
                 <span>{comments.length}</span>
               </button>
+              <div className="h-4" aria-hidden="true" />
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(true)}
+                  className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted hover:bg-pink-soft/60 hover:text-pink-dark"
+                  aria-label="edit pop"
+                >
+                  edit
+                </button>
+              )}
             </>
           )}
-          {canDelete && (
+          {!showSocial && canDelete && (
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted translate-x-[2px] hover:bg-pink-soft/60 hover:text-pink-dark"
+              className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted hover:bg-pink-soft/60 hover:text-pink-dark"
               aria-label="edit pop"
             >
               edit
