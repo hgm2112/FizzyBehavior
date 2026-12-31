@@ -1,12 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDay, formatTime, isHomeLocation, popDisplayName } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopComment, PopLog } from "@/lib/types";
 import { EditPopModal } from "@/components/pop-log/edit-pop-modal";
 import { createClient } from "@/lib/supabase/client";
+
+const COMMENT_PREFS_KEY = "fizzy-comment-prefs-v1";
+
+type CommentPref = { mode: "open" | "collapsed"; seenCount: number };
+
+function readCommentPrefs(): Record<string, unknown> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(COMMENT_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function getCommentPref(popId: string): CommentPref | null {
+  const pref = readCommentPrefs()[popId] as Record<string, unknown> | undefined;
+  if (!pref || typeof pref !== "object") return null;
+  if ((pref.mode === "open" || pref.mode === "collapsed") && typeof pref.seenCount === "number") {
+    return { mode: pref.mode, seenCount: pref.seenCount };
+  }
+  // legacy shape from earlier version
+  if (typeof pref.collapsed === "boolean" && typeof pref.seenCount === "number") {
+    return { mode: pref.collapsed ? "collapsed" : "open", seenCount: pref.seenCount };
+  }
+  return null;
+}
+
+function setCommentPref(popId: string, pref: CommentPref) {
+  if (typeof window === "undefined") return;
+  try {
+    const prefs = readCommentPrefs();
+    prefs[popId] = pref;
+    window.localStorage.setItem(COMMENT_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+function clearCommentPref(popId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const prefs = readCommentPrefs();
+    if (!(popId in prefs)) return;
+    delete prefs[popId];
+    window.localStorage.setItem(COMMENT_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
 
 function Pill({ emoji, label, value }: { emoji: string; label: string; value: number }) {
   return (
@@ -50,7 +103,6 @@ export function PopCard({
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     ),
   );
-  const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [likePending, setLikePending] = useState(false);
   const [commentPending, setCommentPending] = useState(false);
@@ -58,6 +110,40 @@ export function PopCard({
   const isOwn = !!currentUserId && pop.user_id === currentUserId;
   const canLike = socialEnabled && !!currentUserId && !isOwn;
   const showSocial = socialEnabled && !!currentUserId;
+  const [commentsOpen, setCommentsOpen] = useState(showSocial && comments.length > 0);
+
+  useEffect(() => {
+    if (!showSocial) return;
+    const pref = getCommentPref(pop.id);
+    if (!pref) return;
+    if (pref.mode === "collapsed") {
+      // collapsed before: auto-open if this pop got new comments since then
+      if (comments.length > pref.seenCount) {
+        clearCommentPref(pop.id);
+        return;
+      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate per-post preference after mount to avoid mismatch
+      setCommentsOpen(false);
+      return;
+    }
+    if (comments.length === 0) {
+      // user explicitly opened a no-comments pop before
+      setCommentsOpen(true);
+    }
+  }, [showSocial, pop.id, comments.length]);
+
+  function toggleComments() {
+    setCommentsOpen((v) => {
+      const next = !v;
+      const defaultOpen = showSocial && comments.length > 0;
+      if (next === defaultOpen) {
+        clearCommentPref(pop.id);
+      } else {
+        setCommentPref(pop.id, { mode: next ? "open" : "collapsed", seenCount: comments.length });
+      }
+      return next;
+    });
+  }
 
   async function toggleLike() {
     if (!canLike || likePending) return;
@@ -102,6 +188,7 @@ export function PopCard({
       if (data) {
         setComments((prev) => [...prev, data as unknown as PopComment]);
         setCommentText("");
+        clearCommentPref(pop.id);
         setCommentsOpen(true);
       }
     } finally {
@@ -151,7 +238,7 @@ export function PopCard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCommentsOpen((v) => !v)}
+                  onClick={toggleComments}
                   className="flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
                   aria-label={commentsOpen ? "hide comments" : "show comments"}
                   title="comments"
@@ -340,7 +427,7 @@ export function PopCard({
               </button>
               <button
                 type="button"
-                onClick={() => setCommentsOpen((v) => !v)}
+                onClick={toggleComments}
                 className="flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
                 aria-label={commentsOpen ? "hide comments" : "show comments"}
                 title="comments"
