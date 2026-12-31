@@ -133,12 +133,14 @@ export function SquadView({
   members,
   logs,
   selectedId,
+  totalFlavorCount,
 }: {
   profile: Profile;
   squadId: string | null;
   members: SquadMember[];
   logs: PopLog[];
   selectedId: string | null;
+  totalFlavorCount: number;
 }) {
   const router = useRouter();
 
@@ -178,6 +180,44 @@ export function SquadView({
     const memberNames = members.map((m) => ({ id: m.user_id, name: m.profiles.display_name || "friend" }));
     return computeMoments(profile.id, memberNames, logs);
   }, [squadId, members, logs, profile.id]);
+
+  const collectionMeter = useMemo(() => {
+    const now = new Date();
+    const month = now.getMonth();
+    const year = now.getFullYear();
+    const flavorKey = (l: PopLog) => (l.flavor_id ?? l.flavor ?? "").trim().toLowerCase();
+    const union = new Set<string>();
+    const perPersonAllTime = new Map<string, Set<string>>();
+    const perPersonMonth = new Map<string, Set<string>>();
+
+    for (const m of roster) {
+      perPersonAllTime.set(m.id, new Set());
+      perPersonMonth.set(m.id, new Set());
+    }
+
+    for (const l of logs) {
+      const key = flavorKey(l);
+      if (!key) continue;
+      union.add(key);
+      perPersonAllTime.get(l.user_id)?.add(key);
+      const d = popDayDate(l.drank_at);
+      if (d.getFullYear() === year && d.getMonth() === month) {
+        perPersonMonth.get(l.user_id)?.add(key);
+      }
+    }
+
+    const perPerson = roster.map((m) => ({
+      id: m.id,
+      name: m.isYou ? "you" : m.name.toLowerCase(),
+      unlocked: perPersonAllTime.get(m.id)?.size ?? 0,
+      monthFinds: perPersonMonth.get(m.id)?.size ?? 0,
+      avatarConfig: m.avatarConfig,
+      isYou: !!m.isYou,
+    }));
+
+    const leaderboard = [...perPerson].sort((a, b) => b.monthFinds - a.monthFinds || a.name.localeCompare(b.name));
+    return { unionCount: union.size, perPerson, leaderboard };
+  }, [logs, roster]);
 
   const selected = roster.find((m) => m.id === selectedId) ?? null;
 
@@ -240,6 +280,74 @@ export function SquadView({
           </div>
         )}
       </section>
+
+      <section className="rounded-3xl border border-card-border bg-card px-6 py-5 shadow-sm">
+        <h2 className="text-lg font-extrabold text-foreground">squad collection 📖</h2>
+        <p className="mt-1 text-sm text-muted">everything your squad has found together.</p>
+
+        <div className="mt-4">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="font-semibold text-foreground">
+              {totalFlavorCount > 0 && collectionMeter.unionCount >= totalFlavorCount
+                ? "squad complete 🎉 you've found every pop"
+                : `together you've unlocked ${collectionMeter.unionCount} of ${totalFlavorCount} diet flavors 🥤`}
+            </span>
+          </div>
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-pink-soft/70">
+            <div
+              className="h-full rounded-full bg-pink transition-all"
+              style={{ width: `${totalFlavorCount > 0 ? Math.min(100, (collectionMeter.unionCount / totalFlavorCount) * 100) : 0}%` }}
+            />
+          </div>
+          <p className="mt-3 text-[11px] text-muted">
+            {collectionMeter.perPerson.map((p, i) => (
+              <span key={p.id}>
+                {i > 0 ? " · " : ""}
+                <span className="font-semibold text-foreground/80">{p.name}</span> {p.unlocked}
+              </span>
+            ))}
+          </p>
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-card-border bg-card px-6 py-5 shadow-sm">
+        <h2 className="text-lg font-extrabold text-foreground">most adventurous this month 🏆</h2>
+        <p className="mt-1 text-sm text-muted">who&apos;s finding the most flavors this month.</p>
+
+        {collectionMeter.leaderboard.every((p) => p.monthFinds === 0) ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-card-border bg-background px-4 py-5 text-center">
+            <p className="text-sm text-foreground">new month, fresh shelves 🥤</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {(() => {
+              let lastCount: number | null = null;
+              let lastRank = 0;
+              return collectionMeter.leaderboard.map((p, index) => {
+                if (lastCount === null || p.monthFinds !== lastCount) {
+                  lastRank = index + 1;
+                  lastCount = p.monthFinds;
+                }
+                return (
+                  <div key={p.id} className="flex items-center gap-3 rounded-2xl bg-pink-soft/30 px-3 py-2">
+                    <span className="w-5 text-center text-xs font-extrabold text-pink-dark">{lastRank}</span>
+                    <div className="rounded-full border-2 border-white shadow-sm">
+                      <Avatar config={p.avatarConfig} size={34} />
+                    </div>
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                      {p.name}
+                      {lastRank === 1 && p.monthFinds > 0 ? " 🏆" : ""}
+                    </p>
+                    <p className="text-xs font-bold text-muted">{p.monthFinds} find{p.monthFinds === 1 ? "" : "s"}</p>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        )}
+      </section>
+
+
     </div>
   );
 }

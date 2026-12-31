@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { getMySquad, getSquadPopLogs } from "@/lib/data";
+import { getMySquad, getPopFlavors, getSquadPopLogs } from "@/lib/data";
 import { SquadView } from "@/components/squad/squad-view";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import type { PopLog, SquadMember } from "@/lib/types";
@@ -12,7 +12,7 @@ export default async function SquadPage({
   searchParams: Promise<{ member?: string }>;
 }) {
   await connection();
-  const ctx = await getMySquad();
+  const [ctx, flavors] = await Promise.all([getMySquad(), getPopFlavors()]);
   const sp = await searchParams;
 
   if (!ctx) {
@@ -36,6 +36,7 @@ export default async function SquadPage({
         members={members}
         logs={logs}
         selectedId={sp.member ?? null}
+        totalFlavorCount={flavors.length}
       />
     </>
   );
