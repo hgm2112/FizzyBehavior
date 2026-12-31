@@ -694,7 +694,17 @@ function PersonRatings({
         <div className="rounded-2xl border border-card-border bg-pink-soft/40 p-4">
           {typeWinner ? (
             <>
-              <p className="text-base font-extrabold text-foreground">{(typeMeta[typeWinner.type] ?? { emoji: "🥤", label: typeWinner.type.toLowerCase() }).emoji} {(typeMeta[typeWinner.type] ?? { emoji: "🥤", label: typeWinner.type.toLowerCase() }).label} win for crispiness!</p>
+              <div className="flex items-center gap-2">
+                <PopTypeSticker
+                  type={typeWinner.type}
+                  color="#F07FA5"
+                  className="h-8 w-auto shrink-0"
+                  title={typeMeta[typeWinner.type]?.label ?? typeWinner.type.toLowerCase()}
+                />
+                <p className="text-base font-extrabold text-foreground">
+                  {(typeMeta[typeWinner.type]?.label ?? typeWinner.type.toLowerCase())} win for crispiness!
+                </p>
+              </div>
               <p className="mt-1 text-sm text-muted">avg {typeWinner.score.toFixed(1)}/10 crispy</p>
             </>
           ) : (
