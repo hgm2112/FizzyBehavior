@@ -212,9 +212,15 @@ export function PopCard({
               <h3 className="truncate text-sm font-extrabold text-foreground">{name}</h3>
               <p className="text-[11px] text-muted">
                 {pop.type}
-                {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+                {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""}
+                {!(pop.location && !isHomeLocation(pop.location)) ? ` · ${formatDay(pop.drank_at)} · ${formatTime(pop.drank_at)}` : ""}
               </p>
             </div>
+            {pop.location && !isHomeLocation(pop.location) && (
+              <p className="text-[11px] text-muted">
+                {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+              </p>
+            )}
 
             <div className="mt-2 flex flex-nowrap gap-1 overflow-hidden sm:gap-1.5">
               <Pill emoji="✨" label="crispy" value={pop.crispy} />
@@ -403,10 +409,16 @@ export function PopCard({
             <h3 className="truncate text-base font-extrabold text-foreground">
               {name}
             </h3>
-            <p className="text-xs text-muted">
-              {pop.type}
-              {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
-            </p>
+            {pop.location && !isHomeLocation(pop.location) ? (
+              <div className="text-xs text-muted">
+                <p>{pop.type} · {pop.location.toLowerCase()}</p>
+                <p>{formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}</p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted">
+                {pop.type} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
+              </p>
+            )}
 
             <div className="mt-2 flex flex-nowrap gap-1 overflow-hidden sm:gap-1.5">
               <Pill emoji="✨" label="crispy" value={pop.crispy} />
