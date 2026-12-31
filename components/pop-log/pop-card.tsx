@@ -86,14 +86,20 @@ export function PopCard({
           </div>
         )
       ) : pop.image_url ? (
-        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-card-border bg-pink-soft">
+        <button
+          type="button"
+          onClick={() => setLightboxOpen(true)}
+          className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-card-border bg-pink-soft transition hover:scale-[1.02]"
+          aria-label={`open ${pop.flavor.toLowerCase()} photo`}
+          title="tap to enlarge"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={pop.image_url}
             alt={`${pop.flavor.toLowerCase()} pop`}
             className="h-full w-full object-cover"
           />
-        </div>
+        </button>
       ) : (
         <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
           <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />

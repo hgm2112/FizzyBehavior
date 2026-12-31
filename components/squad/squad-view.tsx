@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
@@ -254,6 +254,8 @@ function MomentRow({ text }: { text: string }) {
 }
 
 function MemberView({ member, onBack }: { member: MemberViewModel; onBack: () => void }) {
+  const [avatarOpen, setAvatarOpen] = useState(false);
+
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -265,9 +267,15 @@ function MemberView({ member, onBack }: { member: MemberViewModel; onBack: () =>
           ← back to squad
         </button>
         <div className="mt-3 flex items-center gap-3">
-          <div className="rounded-full border-2 border-white shadow-sm">
+          <button
+            type="button"
+            onClick={() => setAvatarOpen(true)}
+            className="rounded-full border-2 border-white shadow-sm transition hover:scale-[1.03]"
+            aria-label={`open ${member.name}'s avatar`}
+            title="tap to enlarge"
+          >
             <Avatar config={member.avatarConfig} size={52} />
-          </div>
+          </button>
           <div>
             <h1 className="text-2xl font-extrabold text-foreground">{member.name}</h1>
           </div>
@@ -303,6 +311,30 @@ function MemberView({ member, onBack }: { member: MemberViewModel; onBack: () =>
           <p className="mt-1 text-[11px] text-muted">(your collection for now — friend collections coming soon)</p>
         )}
       </section>
+
+      {avatarOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setAvatarOpen(false)}
+          role="dialog"
+          aria-label={`${member.name}'s avatar`}
+        >
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setAvatarOpen(false)}
+              className="absolute -top-3 -right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-foreground shadow"
+              aria-label="close avatar"
+            >
+              ✕
+            </button>
+            <div className="rounded-full border-4 border-white bg-pink-soft p-2 shadow-xl">
+              <Avatar config={member.avatarConfig} size={220} />
+            </div>
+            <p className="mt-3 text-center text-sm font-bold text-white">{member.name}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
