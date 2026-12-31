@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { dailyIntakeColor, isSameLocalDay } from "@/lib/utils";
 import type { PopLog, SquadMember } from "@/lib/types";
@@ -50,14 +51,15 @@ export function TodayPopSection({
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {memberToday.map((m) => (
-              <div
+              <Link
                 key={m.user_id}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ${m.color.classes}`}
+                href={`/squad?member=${encodeURIComponent(m.user_id)}`}
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition hover:brightness-95 active:scale-[0.98] ${m.color.classes}`}
               >
                 <span>{m.color.emoji}</span>
                 <span>{m.profiles.display_name}</span>
                 <span className="font-extrabold">{m.count}</span>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
