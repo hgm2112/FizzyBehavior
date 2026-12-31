@@ -5,7 +5,6 @@ import { formatDay, formatTime, isHomeLocation, popDisplayName } from "@/lib/uti
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopComment, PopLog } from "@/lib/types";
-import { DeletePopButton } from "@/components/pop-log/delete-pop-button";
 import { EditPopModal } from "@/components/pop-log/edit-pop-modal";
 import { createClient } from "@/lib/supabase/client";
 
@@ -134,7 +133,6 @@ export function PopCard({
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-center gap-1">
-            {canDelete && <DeletePopButton id={pop.id} />}
             {showSocial && (
               <>
                 <button
@@ -290,7 +288,6 @@ export function PopCard({
         </div>
 
         <div className="flex shrink-0 flex-col items-center gap-1">
-          {canDelete && <DeletePopButton id={pop.id} />}
           {showSocial && (
             <>
               <button

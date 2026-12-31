@@ -49,6 +49,8 @@ export function EditPopModal({
   const [drankAtLocal, setDrankAtLocal] = useState(() => toLocalDateTimeInputValue(new Date(pop.drank_at)));
 
   const [pending, setPending] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const flavorBoxRef = useRef<HTMLDivElement>(null);
@@ -182,6 +184,28 @@ export function EditPopModal({
     setSelectedSpot(created);
     setSpotQuery(created.name);
     setSpotOpen(false);
+  }
+
+  async function handleDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    setMessage(null);
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setMessage({ ok: false, text: "you need to be signed in." }); return; }
+      const { error } = await supabase.from("pop_logs").delete().eq("id", pop.id).eq("user_id", user.id);
+      if (error) { setMessage({ ok: false, text: error.message }); return; }
+      router.refresh();
+      onSaved();
+      onClose();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "something went wrong deleting this pop.";
+      setMessage({ ok: false, text: msg });
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -451,10 +475,36 @@ export function EditPopModal({
 
           {message && <p className={`text-sm ${message.ok ? "text-mint-dark" : "text-red-500"}`}>{message.text}</p>}
 
-          <div className="flex items-center gap-3">
-            <button type="submit" disabled={pending} className="rounded-full bg-pink px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-pink-dark disabled:opacity-60">
+          <div className="flex w-full items-center gap-3">
+            <button type="submit" disabled={pending || deleting} className="flex-1 rounded-full bg-pink px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-pink-dark disabled:opacity-60">
               {pending ? "saving..." : "save changes"}
             </button>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                disabled={pending || deleting}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-soft/40 text-red-dark hover:bg-red-soft disabled:opacity-60"
+                aria-label="delete pop"
+                title="delete pop"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                  <path d="M10 11v5" />
+                  <path d="M14 11v5" />
+                </svg>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1 rounded-full bg-red-soft/50 px-2 py-1">
+                <span className="text-[11px] font-bold text-red-dark">delete?</span>
+                <button type="button" onClick={handleDelete} disabled={deleting} className="rounded-full px-2 py-1 text-[11px] font-extrabold text-red-dark hover:bg-white/70 disabled:opacity-60">{deleting ? "..." : "yes"}</button>
+                <button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting} className="rounded-full px-2 py-1 text-[11px] font-semibold text-muted hover:bg-white/70 disabled:opacity-60">no</button>
+              </div>
+            )}
+
             <button type="button" onClick={onClose} className="text-sm font-semibold text-muted hover:underline">cancel</button>
           </div>
         </form>
