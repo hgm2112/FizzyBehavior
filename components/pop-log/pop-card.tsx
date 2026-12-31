@@ -62,6 +62,29 @@ function clearCommentPref(popId: string) {
   }
 }
 
+function formatCommentTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const diffMs = Math.max(0, now.getTime() - d.getTime());
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(d, yesterday)) return "yesterday";
+
+  return d
+    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    .toLowerCase()
+    .replace(",", "");
+}
+
 function Pill({ emoji, label, value }: { emoji: string; label: string; value: number }) {
   return (
     <span className="whitespace-nowrap rounded-full bg-pink-soft px-1.5 py-0.5 text-[10px] font-bold text-pink-dark sm:px-2 sm:py-1 sm:text-[11px]">
@@ -303,10 +326,13 @@ export function PopCard({
               <div className="mb-2 flex flex-col gap-1.5">
                 {comments.map((c) => (
                   <div key={c.id} className="rounded-xl bg-white/80 px-2.5 py-1.5 text-[11px] text-foreground">
-                    <span className="font-bold text-pink-dark">
-                      {(c.profiles?.display_name ?? "someone").toLowerCase()}:
-                    </span>{" "}
-                    <span>{c.text}</span>
+                    <p>
+                      <span className="font-bold text-pink-dark">
+                        {(c.profiles?.display_name ?? "someone").toLowerCase()}
+                      </span>
+                      <span className="text-[10px] text-muted/70"> · {formatCommentTime(c.created_at)}: </span>
+                      <span>{c.text}</span>
+                    </p>
                   </div>
                 ))}
               </div>
@@ -503,10 +529,13 @@ export function PopCard({
             <div className="mb-2 flex flex-col gap-1.5">
               {comments.map((c) => (
                 <div key={c.id} className="rounded-xl bg-white/80 px-2.5 py-1.5 text-[11px] text-foreground">
-                  <span className="font-bold text-pink-dark">
-                    {(c.profiles?.display_name ?? "someone").toLowerCase()}:
-                  </span>{" "}
-                  <span>{c.text}</span>
+                  <p>
+                    <span className="font-bold text-pink-dark">
+                      {(c.profiles?.display_name ?? "someone").toLowerCase()}
+                    </span>
+                    <span className="text-[10px] text-muted/70"> · {formatCommentTime(c.created_at)}: </span>
+                    <span>{c.text}</span>
+                  </p>
                 </div>
               ))}
             </div>
