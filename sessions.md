@@ -4,6 +4,31 @@ Rolling journal of dev sessions — newest at top. Add an entry when wrapping
 up and commit it with the session's work; git history is the source of truth
 for "what changed", this is for "what's true now / what's next".
 
+## 2026-12-31 — feed/social, pop editing, ratings, squad cards, polish
+
+**Shipped / changed**
+- Squad feed/home: likes + comments on squad pop posts, tappable pop photos + squad avatars (lightbox), delete confirmation, cleaner card layout, and `add a past pop` link back under the log form.
+- Pop logging: lowercase pop/spot names, optional `edition` (`diet coke (christmas)` style), cute type icon picker (can/fountain/glass/plastic), notes (📝 popup in feed), and bubble rating sliders (crispy/syrup/hit with 0.5 steps).
+- Editing: pops can be edited. Normal (live-logged) pops can’t change time/ratings; backfilled pops can change time but not ratings. Backfilled timestamps are treated as guesses, so time-based badges are suppressed for backfilled pops (create/edit). Badge checks re-run on edit.
+- Stats/collection: combined calendar + pop history into one card per person, centered expanded rating pills, and fixed “see full collection” to open the correct squad member’s collection.
+- Squad/home: fixed live-site “today’s pop check” counts (browser-local time), combined home pop check + squad today into one card, added squad collection meter (diet/zero-sugar flavors only) + monthly “most adventurous” leaderboard, and reordered squad moments.
+- Other polish: holiday greetings on home, glass bottle artwork, avatar updates, small mobile fixes (rating tap scroll jump, note popup).
+
+**Verified**
+- `npm run lint` and `npx tsc --noEmit` passed during work (spot checks per change).
+- `npm run build` not rerun in this session.
+
+**Durable notes / decisions**
+- Pop day boundary is 4:00am (`drank_at`); late-night 12:00–3:59am counts as previous day.
+- Backfilled (`is_backfill=true`) pops never award time-based badges: streak, night owl, early bird, weekend warrior, bestie bubbles, super bestie bubbles, taste twins, four seasons, the relapse, the habit, dry spell, the drought. Non-time badges still evaluate.
+- Editions are separate from flavor (`flavor` + optional `edition`); display as `flavor (edition)`.
+- Squad collection/leaderboard count only `pop_flavors.is_diet = true`.
+- Rating sliders now allow 0.5–10; DB must allow half steps.
+
+**Open / next**
+- Confirm Supabase has all recent migrations run: `20261231000005_pop_likes_comments.sql`, `20261231000006_pop_edition.sql`, `20261231000007_pop_is_backfill.sql`, `20261231000008_rating_half_steps.sql`, `20261231000009_rating_allow_half_min.sql`, `20261231000010_pop_notes.sql`, `20261231000011_pop_flavors_is_diet.sql`.
+- Consider a quick manual smoke test on mobile (notes popup, bubble ratings, edit/backfill, squad collection counts).
+
 ## 2026-12-28 — UI polish + stats revamp + flavor dictionary
 
 **Shipped / changed**
