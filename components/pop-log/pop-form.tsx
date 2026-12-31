@@ -783,7 +783,7 @@ export function PopForm({
 
         <div className="flex flex-col gap-2 text-sm font-semibold">
           <span>type</span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
             {([
               { value: "Can", label: "can" },
               { value: "Fountain", label: "fountain" },
@@ -803,7 +803,7 @@ export function PopForm({
                       setSpotOpen(false);
                     }
                   }}
-                  className={`relative flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2 transition ${
+                  className={`relative flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2 transition sm:px-2 ${
                     selected
                       ? "border-pink bg-pink-soft shadow-sm"
                       : "border-card-border bg-background hover:bg-pink-soft/30"
