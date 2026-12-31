@@ -134,49 +134,30 @@ export async function getMySquad() {
 export async function getSquadPopLogs(squadId: string) {
   try {
     const { supabase } = await getCurrentUser();
-    const baseSelect =
+    const base =
+      "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
+    const social =
+      `${base}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
+    const baseNoBackfill =
       "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
-    const socialSelect =
-      `${baseSelect}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
+    const socialNoBackfill =
+      `${baseNoBackfill}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
     const baseNoEdition =
       "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at, profiles(id, display_name, friend_code, avatar_url, avatar_config)";
     const socialNoEdition =
       `${baseNoEdition}, pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))`;
 
-    const { data, error } = await supabase
-      .from("pop_logs")
-      .select(socialSelect)
-      .eq("squad_id", squadId)
-      .order("drank_at", { ascending: false });
-
-    if (error) {
-      // Fallback if edition or social tables aren't created yet.
-      const fallbackSocial = await supabase
+    for (const select of [social, socialNoBackfill, socialNoEdition, base, baseNoBackfill, baseNoEdition]) {
+      const { data, error } = await supabase
         .from("pop_logs")
-        .select(socialNoEdition)
+        .select(select)
         .eq("squad_id", squadId)
         .order("drank_at", { ascending: false });
-      if (!fallbackSocial.error) return (fallbackSocial.data ?? []) as unknown as PopLog[];
-
-      const fallbackBase = await supabase
-        .from("pop_logs")
-        .select(baseSelect)
-        .eq("squad_id", squadId)
-        .order("drank_at", { ascending: false });
-      if (!fallbackBase.error) return (fallbackBase.data ?? []) as unknown as PopLog[];
-
-      const fallbackBaseNoEdition = await supabase
-        .from("pop_logs")
-        .select(baseNoEdition)
-        .eq("squad_id", squadId)
-        .order("drank_at", { ascending: false });
-      if (fallbackBaseNoEdition.error) {
-        console.error("getSquadPopLogs error:", error);
-        return [] as PopLog[];
-      }
-      return (fallbackBaseNoEdition.data ?? []) as unknown as PopLog[];
+      if (!error) return (data ?? []) as unknown as PopLog[];
     }
-    return (data ?? []) as unknown as PopLog[];
+
+    console.error("getSquadPopLogs error: all select attempts failed");
+    return [] as PopLog[];
   } catch (err) {
     console.error("getSquadPopLogs unexpected error:", err);
     return [] as PopLog[];
@@ -186,24 +167,19 @@ export async function getSquadPopLogs(squadId: string) {
 export async function getMyPopLogs(userId: string) {
   try {
     const { supabase } = await getCurrentUser();
-    const { data, error } = await supabase
-      .from("pop_logs")
-      .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
-      .eq("user_id", userId)
-      .order("drank_at", { ascending: false });
-    if (error) {
-      const fallback = await supabase
+    const select = "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, created_at";
+    const selectNoBackfill = "id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at";
+    const selectNoEdition = "id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at";
+    for (const sel of [select, selectNoBackfill, selectNoEdition]) {
+      const { data, error } = await supabase
         .from("pop_logs")
-        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+        .select(sel)
         .eq("user_id", userId)
         .order("drank_at", { ascending: false });
-      if (fallback.error) {
-        console.error("getMyPopLogs error:", error);
-        return [] as PopLog[];
-      }
-      return (fallback.data ?? []) as unknown as PopLog[];
+      if (!error) return (data ?? []) as unknown as PopLog[];
     }
-    return (data ?? []) as unknown as PopLog[];
+    console.error("getMyPopLogs error: all select attempts failed");
+    return [] as PopLog[];
   } catch (err) {
     console.error("getMyPopLogs unexpected error:", err);
     return [] as PopLog[];

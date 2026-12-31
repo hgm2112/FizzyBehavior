@@ -57,6 +57,22 @@ export const BADGES: BadgeDef[] = [
 
 export const BADGE_BY_ID = new Map(BADGES.map((b) => [b.id, b]));
 
+// Backfilled timestamps are guesses, so these must never be awarded for backfilled pops.
+export const TIME_BASED_BADGE_IDS = new Set([
+  "the-streak",
+  "night-owl",
+  "early-bird",
+  "weekend-warrior",
+  "bestie-bubbles",
+  "super-bestie-bubbles",
+  "taste-twins",
+  "four-seasons",
+  "the-relapse",
+  "the-habit",
+  "dry-spell",
+  "the-drought",
+]);
+
 function localDateKey(dateStr: string): string {
   return popDayKey(dateStr);
 }
@@ -115,6 +131,10 @@ export function computeBadgeCounts(
   userLogs: PopLog[],
   squadLogs: PopLog[],
 ): Record<string, number> {
+  // Backfilled timestamps are guesses, so time-based badges ignore backfilled pops.
+  const timeLogs = userLogs.filter((l) => !l.is_backfill);
+  const timeSquadLogs = squadLogs.filter((l) => !l.is_backfill);
+
   const total = userLogs.length;
   const distinctLocations = new Set(
     userLogs
@@ -129,17 +149,17 @@ export function computeBadgeCounts(
   const hasFountain = userLogs.some((l) => l.type === "Fountain");
   const hasBottle = userLogs.some((l) => l.type === "Glass Bottle" || l.type === "Plastic Bottle");
 
-  const streakMax = maxStreakDays(userLogs);
+  const streakMax = maxStreakDays(timeLogs);
 
-  const nightCount = userLogs.filter((l) => {
+  const nightCount = timeLogs.filter((l) => {
     const h = new Date(l.drank_at).getHours();
     return h >= 22 || h < 4;
   }).length;
-  const earlyCount = userLogs.filter((l) => {
+  const earlyCount = timeLogs.filter((l) => {
     const h = new Date(l.drank_at).getHours();
     return h >= 4 && h < 10;
   }).length;
-  const weekendCount = userLogs.filter((l) => {
+  const weekendCount = timeLogs.filter((l) => {
     const d = popDayDate(l.drank_at).getDay();
     return d === 0 || d === 6;
   }).length;
@@ -147,16 +167,17 @@ export function computeBadgeCounts(
   const avgHit = total > 0 ? userLogs.reduce((s, l) => s + l.hit, 0) / total : 0;
 
   const otherLogs = squadLogs.filter((l) => l.user_id !== userId);
-  const bestieCount = userLogs.filter((l) => {
+  const otherTimeLogs = timeSquadLogs.filter((l) => l.user_id !== userId);
+  const bestieCount = timeLogs.filter((l) => {
     const t = new Date(l.drank_at).getTime();
-    return otherLogs.some((o) => Math.abs(new Date(o.drank_at).getTime() - t) <= 5 * 60 * 1000);
+    return otherTimeLogs.some((o) => Math.abs(new Date(o.drank_at).getTime() - t) <= 5 * 60 * 1000);
   }).length;
-  const superBestieCount = userLogs.filter((l) => {
+  const superBestieCount = timeLogs.filter((l) => {
     const t = new Date(l.drank_at).getTime();
-    return otherLogs.some((o) => Math.abs(new Date(o.drank_at).getTime() - t) <= 60 * 1000);
+    return otherTimeLogs.some((o) => Math.abs(new Date(o.drank_at).getTime() - t) <= 60 * 1000);
   }).length;
 
-  const sortedUserLogs = [...userLogs].sort(
+  const sortedUserLogs = [...timeLogs].sort(
     (a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime(),
   );
   const seenFlavor = new Set<string>();
@@ -166,7 +187,7 @@ export function computeBadgeCounts(
     if (seenFlavor.has(flavorKey)) continue;
     seenFlavor.add(flavorKey);
     const week = calendarWeekKey(l.drank_at);
-    const mateMatched = otherLogs.some((o) => {
+    const mateMatched = otherTimeLogs.some((o) => {
       const oKey = (o.flavor_id ?? o.flavor.trim().toLowerCase()).toString().toLowerCase();
       return oKey === flavorKey && calendarWeekKey(o.drank_at) === week;
     });
@@ -184,7 +205,7 @@ export function computeBadgeCounts(
     if (l.hit > mateAvg) debateWinner++;
   }
 
-  const sortedByDay = [...userLogs].sort(
+  const sortedByDay = [...timeLogs].sort(
     (a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime(),
   );
   let relapseCount = 0;
@@ -201,7 +222,7 @@ export function computeBadgeCounts(
     }
   }
 
-  const seasons = new Set(userLogs.map((l) => getSeason(popDayDate(l.drank_at).getMonth())));
+  const seasons = new Set(timeLogs.map((l) => getSeason(popDayDate(l.drank_at).getMonth())));
   const hasAllSeasons = (["spring", "summer", "fall", "winter"] as const).every((s) => seasons.has(s));
 
   const spotCounts = new Map<string, number>();

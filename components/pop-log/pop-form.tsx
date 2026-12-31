@@ -428,6 +428,7 @@ export function PopForm({
       }
 
       const editionVal = edition.trim().toLowerCase() || null;
+      const isBackfill = !!backfill;
 
       const { data: inserted, error } = await supabase
         .from("pop_logs")
@@ -445,8 +446,9 @@ export function PopForm({
           hit: hitVal,
           image_url: finalImageUrl,
           drank_at: drankAtIso,
+          is_backfill: isBackfill,
         })
-        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
         .single();
 
       if (error) {
@@ -460,7 +462,7 @@ export function PopForm({
         const insertedLog = inserted as unknown as PopLog;
         const myLogsRes = await supabase
           .from("pop_logs")
-          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
           .eq("user_id", user.id)
           .order("drank_at", { ascending: false })
           .limit(500);
@@ -468,7 +470,7 @@ export function PopForm({
         const squadLogsRes = membership?.squad_id
           ? await supabase
               .from("pop_logs")
-              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, created_at")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, is_backfill, created_at")
               .eq("squad_id", membership.squad_id)
               .order("drank_at", { ascending: false })
               .limit(1000)
@@ -503,8 +505,8 @@ export function PopForm({
           }
         }
 
-        // Bestie bubbles: also award matched squad mates for this new log.
-        if (membership?.squad_id && insertedLog) {
+        // Time-based squad badges: only award mates when this pop is NOT backfilled (timestamp is a guess).
+        if (!isBackfill && membership?.squad_id && insertedLog) {
           const newTime = new Date(insertedLog.drank_at).getTime();
           const mates = squadLogs.filter((l) => l.user_id !== user.id);
           const matchedMateIds = Array.from(

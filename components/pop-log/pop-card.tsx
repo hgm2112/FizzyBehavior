@@ -6,6 +6,7 @@ import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopComment, PopLog } from "@/lib/types";
 import { DeletePopButton } from "@/components/pop-log/delete-pop-button";
+import { EditPopModal } from "@/components/pop-log/edit-pop-modal";
 import { createClient } from "@/lib/supabase/client";
 
 function Pill({ emoji, label, value }: { emoji: string; label: string; value: number }) {
@@ -36,6 +37,7 @@ export function PopCard({
 }) {
   const owner = pop.profiles?.display_name ?? "Someone";
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const name = popDisplayName(pop.flavor, pop.edition);
   const canColor = getFlavorColor(pop.flavor);
 
@@ -131,15 +133,15 @@ export function PopCard({
               <Pill emoji="💥" label="hit" value={pop.hit} />
             </div>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
+          <div className="flex shrink-0 flex-col items-center gap-1">
             {canDelete && <DeletePopButton id={pop.id} />}
             {showSocial && (
-              <div className="flex flex-col items-center gap-1">
+              <>
                 <button
                   type="button"
                   onClick={toggleLike}
                   disabled={!canLike || likePending}
-                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
+                  className={`flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
                     likedByMe ? "text-pink-dark" : "text-muted"
                   } ${canLike ? "hover:bg-pink-soft/60" : "cursor-default opacity-90"}`}
                   aria-label={isOwn ? "likes on your pop" : likedByMe ? "unlike this pop" : "like this pop"}
@@ -151,14 +153,24 @@ export function PopCard({
                 <button
                   type="button"
                   onClick={() => setCommentsOpen((v) => !v)}
-                  className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
+                  className="flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
                   aria-label={commentsOpen ? "hide comments" : "show comments"}
                   title="comments"
                 >
                   <span className="text-sm leading-none">💬</span>
                   <span>{comments.length}</span>
                 </button>
-              </div>
+              </>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted translate-x-[2px] hover:bg-pink-soft/60 hover:text-pink-dark"
+                aria-label="edit pop"
+              >
+                edit
+              </button>
             )}
           </div>
         </div>
@@ -204,6 +216,7 @@ export function PopCard({
             </div>
           </div>
         )}
+        {editOpen && <EditPopModal pop={pop} onClose={() => setEditOpen(false)} onSaved={() => {}} />}
       </article>
     );
   }
@@ -276,15 +289,15 @@ export function PopCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-center gap-1">
           {canDelete && <DeletePopButton id={pop.id} />}
           {showSocial && (
-            <div className="flex flex-col items-center gap-1">
+            <>
               <button
                 type="button"
                 onClick={toggleLike}
                 disabled={!canLike || likePending}
-                className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
+                className={`flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
                   likedByMe ? "text-pink-dark" : "text-muted"
                 } ${canLike ? "hover:bg-pink-soft/60" : "cursor-default opacity-90"}`}
                 aria-label={isOwn ? "likes on your pop" : likedByMe ? "unlike this pop" : "like this pop"}
@@ -296,14 +309,24 @@ export function PopCard({
               <button
                 type="button"
                 onClick={() => setCommentsOpen((v) => !v)}
-                className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
+                className="flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
                 aria-label={commentsOpen ? "hide comments" : "show comments"}
                 title="comments"
               >
                 <span className="text-sm leading-none">💬</span>
                 <span>{comments.length}</span>
               </button>
-            </div>
+            </>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted translate-x-[2px] hover:bg-pink-soft/60 hover:text-pink-dark"
+              aria-label="edit pop"
+            >
+              edit
+            </button>
           )}
         </div>
       </div>
@@ -375,6 +398,7 @@ export function PopCard({
           </div>
         </div>
       )}
+      {editOpen && <EditPopModal pop={pop} onClose={() => setEditOpen(false)} onSaved={() => {}} />}
     </article>
   );
 }

@@ -26,26 +26,28 @@ export function DeletePopButton({ id }: { id: string }) {
 
   if (confirming) {
     return (
-      <div className="flex items-center gap-1 rounded-full bg-red-soft/60 px-2 py-1">
+      <div className="flex flex-col items-center gap-0.5 rounded-2xl bg-red-soft/60 px-2 py-1.5">
         <span className="text-[10px] font-bold text-red-dark">delete?</span>
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={pending}
-          className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold text-red-dark hover:bg-white/70 disabled:opacity-60"
-          aria-label="confirm delete pop"
-        >
-          {pending ? "…" : "yes"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirming(false)}
-          disabled={pending}
-          className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted hover:bg-white/70 disabled:opacity-60"
-          aria-label="cancel delete"
-        >
-          no
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={pending}
+            className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold text-red-dark hover:bg-white/70 disabled:opacity-60"
+            aria-label="confirm delete pop"
+          >
+            {pending ? "…" : "yes"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            disabled={pending}
+            className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-muted hover:bg-white/70 disabled:opacity-60"
+            aria-label="cancel delete"
+          >
+            no
+          </button>
+        </div>
       </div>
     );
   }
@@ -55,11 +57,11 @@ export function DeletePopButton({ id }: { id: string }) {
       type="button"
       onClick={() => setConfirming(true)}
       disabled={pending}
-      className="rounded-full px-2 py-1 text-xs text-muted hover:bg-red-soft hover:text-red-dark disabled:opacity-60"
+      className="flex w-full items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted translate-x-[3px] hover:bg-red-soft hover:text-red-dark disabled:opacity-60"
       title="Delete this pop"
       aria-label="delete this pop"
     >
-      ✕
+      <span className="text-sm leading-none">×</span>
     </button>
   );
 }
