@@ -644,13 +644,13 @@ export function PopForm({
       onSubmit={handleSubmit}
       className="rounded-3xl border border-card-border bg-card px-5 py-4 shadow-sm"
     >
-      <div className="mb-4">
+      <div className="mb-1">
         <h2 className="text-lg font-extrabold text-foreground">
           {backfill ? "log a past pop" : "log a pop"} <span className="text-pink">+</span>
         </h2>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         {backfill && (
           <div className="flex flex-col gap-1 text-sm font-semibold">
             <span>when did you drink it?</span>
