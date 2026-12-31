@@ -27,6 +27,10 @@ export default async function SquadPage({
   const members: SquadMember[] = ctx.members ?? [];
   const logs: PopLog[] = ctx.squadId ? await getSquadPopLogs(ctx.squadId) : [];
 
+  const dietFlavors = flavors.filter((f) => f.is_diet !== false);
+  const dietFlavorKeys = Array.from(new Set(dietFlavors.map((f) => f.name.trim().toLowerCase()).filter(Boolean)));
+  const dietFlavorIds = new Set(dietFlavors.map((f) => f.id));
+
   return (
     <>
       <RealtimeRefresh squadId={ctx.squadId} userId={ctx.profile.id} />
@@ -36,7 +40,9 @@ export default async function SquadPage({
         members={members}
         logs={logs}
         selectedId={sp.member ?? null}
-        totalFlavorCount={flavors.length}
+        totalFlavorCount={dietFlavors.length}
+        dietFlavorKeys={dietFlavorKeys}
+        dietFlavorIds={Array.from(dietFlavorIds)}
       />
     </>
   );

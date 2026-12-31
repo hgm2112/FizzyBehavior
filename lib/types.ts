@@ -41,6 +41,8 @@ export type Profile = {
 export type PopFlavor = {
   id: string;
   name: string;
+  is_diet?: boolean;
+  created_at?: string;
 };
 
 export type FountainSpot = {

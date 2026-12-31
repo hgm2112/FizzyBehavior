@@ -134,6 +134,8 @@ export function SquadView({
   logs,
   selectedId,
   totalFlavorCount,
+  dietFlavorKeys,
+  dietFlavorIds,
 }: {
   profile: Profile;
   squadId: string | null;
@@ -141,6 +143,8 @@ export function SquadView({
   logs: PopLog[];
   selectedId: string | null;
   totalFlavorCount: number;
+  dietFlavorKeys: string[];
+  dietFlavorIds: string[];
 }) {
   const router = useRouter();
 
@@ -185,7 +189,14 @@ export function SquadView({
     const now = new Date();
     const month = now.getMonth();
     const year = now.getFullYear();
+    const dietIdSet = new Set(dietFlavorIds);
+    const dietNameSet = new Set(dietFlavorKeys);
     const flavorKey = (l: PopLog) => (l.flavor_id ?? l.flavor ?? "").trim().toLowerCase();
+    const isDietLog = (l: PopLog) => {
+      if (l.flavor_id && dietIdSet.size > 0) return dietIdSet.has(l.flavor_id);
+      const name = (l.flavor ?? "").trim().toLowerCase();
+      return name ? dietNameSet.has(name) : false;
+    };
     const union = new Set<string>();
     const perPersonAllTime = new Map<string, Set<string>>();
     const perPersonMonth = new Map<string, Set<string>>();
@@ -197,7 +208,7 @@ export function SquadView({
 
     for (const l of logs) {
       const key = flavorKey(l);
-      if (!key) continue;
+      if (!key || !isDietLog(l)) continue;
       union.add(key);
       perPersonAllTime.get(l.user_id)?.add(key);
       const d = popDayDate(l.drank_at);
@@ -217,7 +228,7 @@ export function SquadView({
 
     const leaderboard = [...perPerson].sort((a, b) => b.monthFinds - a.monthFinds || a.name.localeCompare(b.name));
     return { unionCount: union.size, perPerson, leaderboard };
-  }, [logs, roster]);
+  }, [logs, roster, dietFlavorIds, dietFlavorKeys]);
 
   const selected = roster.find((m) => m.id === selectedId) ?? null;
 

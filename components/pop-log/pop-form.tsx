@@ -11,6 +11,7 @@ import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 type FlavorOption = {
   id: string;
   name: string;
+  is_diet?: boolean;
 };
 
 type SpotOption = {
@@ -62,6 +63,7 @@ export function PopForm({
   const [selectedFlavor, setSelectedFlavor] = useState<FlavorOption | null>(null);
   const [flavorOpen, setFlavorOpen] = useState(false);
   const [addingFlavor, setAddingFlavor] = useState(false);
+  const [newFlavorIsDiet, setNewFlavorIsDiet] = useState(true);
   const [spots, setSpots] = useState<SpotOption[]>([]);
   const [recentSpots, setRecentSpots] = useState<SpotOption[]>([]);
   const [spotQuery, setSpotQuery] = useState("");
@@ -83,7 +85,7 @@ export function PopForm({
       const supabase = createClient();
 
       const [{ data: allFlavors }, { data: recentLogs }, { data: allSpots }] = await Promise.all([
-        supabase.from("pop_flavors").select("id, name").order("name", { ascending: true }),
+        supabase.from("pop_flavors").select("id, name, is_diet").order("name", { ascending: true }),
         supabase
           .from("pop_logs")
           .select("flavor_id, flavor, location_id, location, type, drank_at")
@@ -285,15 +287,15 @@ export function PopForm({
       const supabase = createClient();
       const { data, error } = await supabase
         .from("pop_flavors")
-        .insert({ name })
-        .select("id, name")
+        .insert({ name, is_diet: newFlavorIsDiet })
+        .select("id, name, is_diet")
         .single();
 
       if (error) {
         // Likely duplicate (case-insensitive). Re-fetch existing row.
         const { data: existing } = await supabase
           .from("pop_flavors")
-          .select("id, name")
+          .select("id, name, is_diet")
           .ilike("name", name)
           .limit(1)
           .maybeSingle();
@@ -317,6 +319,7 @@ export function PopForm({
       setSelectedFlavor(created);
       setFlavorQuery(created.name);
       setFlavorOpen(false);
+      setNewFlavorIsDiet(true);
     } finally {
       setAddingFlavor(false);
     }
@@ -724,15 +727,26 @@ export function PopForm({
                   );
                 })}
                 {showAddNew && (
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={handleAddFlavor}
-                    disabled={addingFlavor}
-                    className="mt-1 flex w-full items-center gap-2 rounded-xl border border-dashed border-card-border px-3 py-2 text-left text-sm font-semibold text-pink-dark hover:bg-pink-soft/50 disabled:opacity-60"
-                  >
-                    {addingFlavor ? "adding..." : `add "${flavorQuery.trim()}" to the pop library?`}
-                  </button>
+                  <div className="mt-1 rounded-xl border border-dashed border-card-border px-3 py-2">
+                    <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground">
+                      <input
+                        type="checkbox"
+                        checked={newFlavorIsDiet}
+                        onChange={(e) => setNewFlavorIsDiet(e.target.checked)}
+                        className="h-4 w-4 accent-[#f4a7c1]"
+                      />
+                      <span>diet / zero sugar?</span>
+                    </label>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={handleAddFlavor}
+                      disabled={addingFlavor}
+                      className="flex w-full items-center gap-2 rounded-xl bg-pink-soft/40 px-3 py-2 text-left text-sm font-semibold text-pink-dark hover:bg-pink-soft/60 disabled:opacity-60"
+                    >
+                      {addingFlavor ? "adding..." : `add "${flavorQuery.trim()}" to the pop library?`}
+                    </button>
+                  </div>
                 )}
               </div>
             )}

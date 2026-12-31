@@ -8,7 +8,7 @@ import { isHomeLocation, toLocalDateTimeInputValue } from "@/lib/utils";
 import type { PopLog } from "@/lib/types";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 
-type FlavorOption = { id: string; name: string };
+type FlavorOption = { id: string; name: string; is_diet?: boolean };
 type SpotOption = { id: string; name: string };
 
 export function EditPopModal({
@@ -32,6 +32,7 @@ export function EditPopModal({
     pop.flavor_id ? { id: pop.flavor_id, name: pop.flavor } : null,
   );
   const [flavorOpen, setFlavorOpen] = useState(false);
+  const [newFlavorIsDiet, setNewFlavorIsDiet] = useState(true);
 
   const [edition, setEdition] = useState((pop.edition ?? "").toLowerCase());
   const [editionOpen, setEditionOpen] = useState(false);
@@ -63,7 +64,7 @@ export function EditPopModal({
     async function load() {
       const supabase = createClient();
       const [{ data: allFlavors }, { data: allSpots }, { data: editionRows }] = await Promise.all([
-        supabase.from("pop_flavors").select("id, name").order("name", { ascending: true }),
+        supabase.from("pop_flavors").select("id, name, is_diet").order("name", { ascending: true }),
         supabase.from("fountain_spots").select("id, name").order("name", { ascending: true }),
         supabase.from("pop_logs").select("edition").not("edition", "is", null).order("drank_at", { ascending: false }).limit(200),
       ]);
@@ -140,9 +141,9 @@ export function EditPopModal({
     if (!name) return;
     setMessage(null);
     const supabase = createClient();
-    const { data, error } = await supabase.from("pop_flavors").insert({ name }).select("id, name").single();
+    const { data, error } = await supabase.from("pop_flavors").insert({ name, is_diet: newFlavorIsDiet }).select("id, name, is_diet").single();
     if (error) {
-      const { data: existing } = await supabase.from("pop_flavors").select("id, name").ilike("name", name).limit(1).maybeSingle();
+      const { data: existing } = await supabase.from("pop_flavors").select("id, name, is_diet").ilike("name", name).limit(1).maybeSingle();
       if (existing) {
         const found = existing as FlavorOption;
         setFlavors((prev) => prev.some((f) => f.id === found.id) ? prev : [...prev, found].sort((a,b)=>a.name.localeCompare(b.name)));
@@ -159,6 +160,7 @@ export function EditPopModal({
     setSelectedFlavor(created);
     setFlavorQuery(created.name);
     setFlavorOpen(false);
+    setNewFlavorIsDiet(true);
   }
 
   async function handleAddSpot() {
@@ -359,9 +361,15 @@ export function EditPopModal({
                     </button>
                   ))}
                   {showAddNew && (
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={handleAddFlavor} className="mt-1 flex w-full items-center gap-2 rounded-xl border border-dashed border-card-border px-3 py-2 text-left text-sm font-semibold text-pink-dark hover:bg-pink-soft/50">
-                      add &quot;{flavorQuery.trim()}&quot; to the pop library?
-                    </button>
+                    <div className="mt-1 rounded-xl border border-dashed border-card-border px-3 py-2">
+                      <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <input type="checkbox" checked={newFlavorIsDiet} onChange={(e) => setNewFlavorIsDiet(e.target.checked)} className="h-4 w-4 accent-[#f4a7c1]" />
+                        <span>diet / zero sugar?</span>
+                      </label>
+                      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={handleAddFlavor} className="flex w-full items-center gap-2 rounded-xl bg-pink-soft/40 px-3 py-2 text-left text-sm font-semibold text-pink-dark hover:bg-pink-soft/60">
+                        add &quot;{flavorQuery.trim()}&quot; to the pop library?
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

@@ -210,13 +210,20 @@ export async function getPopFlavors() {
     const { supabase } = await getCurrentUser();
     const { data, error } = await supabase
       .from("pop_flavors")
-      .select("id, name")
+      .select("id, name, is_diet, created_at")
       .order("name", { ascending: true });
     if (error) {
-      console.error("getPopFlavors error:", error);
-      return [] as PopFlavor[];
+      const fallback = await supabase
+        .from("pop_flavors")
+        .select("id, name, created_at")
+        .order("name", { ascending: true });
+      if (fallback.error) {
+        console.error("getPopFlavors error:", error);
+        return [] as PopFlavor[];
+      }
+      return ((fallback.data ?? []) as Array<{ id: string; name: string; created_at?: string }>).map((f) => ({ ...f, is_diet: true })) as unknown as PopFlavor[];
     }
-    return (data ?? []) as PopFlavor[];
+    return (data ?? []) as unknown as PopFlavor[];
   } catch (err) {
     console.error("getPopFlavors unexpected error:", err);
     return [] as PopFlavor[];
