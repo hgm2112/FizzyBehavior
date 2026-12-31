@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDay, formatTime, isHomeLocation, popDisplayName } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
@@ -156,6 +156,28 @@ export function PopCard({
       setCommentsOpen(true);
     }
   }, [showSocial, pop.id, comments.length]);
+
+  const lastLikesRef = useRef(pop.pop_likes);
+  const lastCommentsRef = useRef(pop.pop_comments);
+
+  useEffect(() => {
+    if (likePending) return;
+    if (lastLikesRef.current === pop.pop_likes) return;
+    lastLikesRef.current = pop.pop_likes;
+    setLikedByMe(!!currentUserId && (pop.pop_likes ?? []).some((l) => l.user_id === currentUserId));
+    setLikeCount((pop.pop_likes ?? []).length);
+  }, [pop.pop_likes, currentUserId, likePending]);
+
+  useEffect(() => {
+    if (commentPending) return;
+    if (lastCommentsRef.current === pop.pop_comments) return;
+    lastCommentsRef.current = pop.pop_comments;
+    setComments(
+      [...(pop.pop_comments ?? [])].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+      ),
+    );
+  }, [pop.pop_comments, commentPending]);
 
   function toggleComments() {
     setCommentsOpen((v) => {
