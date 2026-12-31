@@ -96,6 +96,7 @@ function BadgeRow({
           const rawCount = info?.count ?? 0;
           const count = badge.maxCount === null ? rawCount : Math.min(badge.maxCount, rawCount);
           const earned = count > 0;
+          const isSuperBestie = badge.id === "super-bestie-bubbles";
           return (
             <button
               key={badge.id}
@@ -103,15 +104,17 @@ function BadgeRow({
               onClick={() => setSelected((cur) => (cur === badge.id ? null : badge.id))}
               className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border text-2xl transition ${
                 earned
-                  ? "border-pink/40 bg-pink-soft/70 shadow-sm"
+                  ? isSuperBestie
+                    ? "border-[#D9C2A3] bg-[#FFF8F2] shadow-[0_0_10px_rgba(217,194,163,0.45)]"
+                    : "border-pink/40 bg-pink-soft/70 shadow-sm"
                   : "border-card-border bg-gray-100/80 grayscale opacity-60"
               } ${selected === badge.id ? "ring-2 ring-pink/50" : ""}`}
               aria-label={`${badge.name} badge`}
               title={badge.name}
             >
               <span aria-hidden="true">{badge.emoji}</span>
-              {badge.maxCount !== 1 && count >= 2 && (
-                <span className="absolute -right-1 -top-1 rounded-full bg-pink px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow">
+              {badge.maxCount !== 1 && (count >= 2 || (isSuperBestie && count >= 1)) && (
+                <span className={`absolute -right-1 -top-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow ${isSuperBestie ? "bg-[#D9C2A3] text-[#5C4A3A]" : "bg-pink"}`}>
                   {badgeCounterLabel(badge.id, count)}
                 </span>
               )}

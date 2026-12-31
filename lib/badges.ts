@@ -38,6 +38,7 @@ export const BADGES: BadgeDef[] = [
   { id: "connoisseur", name: "connoisseur", emoji: "🧐", description: "Keep an average hit of 8+ over 10+ pops.", step: 1, maxCount: 1, category: "medium" },
   { id: "weekend-warrior", name: "weekend warrior", emoji: "🎉", description: "Log pops on a weekend (every 4).", step: 4, maxCount: null, category: "medium" },
   { id: "bestie-bubbles", name: "bestie bubbles", emoji: "🫧", description: "Log a pop within 5 mins of a squad-mate (every 5th time).", step: 5, maxCount: null, category: "medium" },
+  { id: "super-bestie-bubbles", name: "super bestie bubbles", emoji: "💖", description: "log a pop within 60 seconds of your squad 🫧", step: 1, maxCount: null, category: "medium" },
   // hard
   { id: "perfect-pop", name: "perfect pop", emoji: "💯", description: "Rate a pop 10/10 on crispy, syrup, and hit (every 3rd time).", step: 3, maxCount: null, category: "hard" },
   { id: "loyal-customer", name: "loyal customer", emoji: "📍", description: "Log the same spot 10 times.", step: 1, maxCount: 1, category: "hard" },
@@ -150,6 +151,10 @@ export function computeBadgeCounts(
     const t = new Date(l.drank_at).getTime();
     return otherLogs.some((o) => Math.abs(new Date(o.drank_at).getTime() - t) <= 5 * 60 * 1000);
   }).length;
+  const superBestieCount = userLogs.filter((l) => {
+    const t = new Date(l.drank_at).getTime();
+    return otherLogs.some((o) => Math.abs(new Date(o.drank_at).getTime() - t) <= 60 * 1000);
+  }).length;
 
   const sortedUserLogs = [...userLogs].sort(
     (a, b) => new Date(a.drank_at).getTime() - new Date(b.drank_at).getTime(),
@@ -222,6 +227,7 @@ export function computeBadgeCounts(
     "connoisseur": total >= 10 && avgHit >= 8 ? 1 : 0,
     "weekend-warrior": awardCount(weekendCount, 4, null),
     "bestie-bubbles": awardCount(bestieCount, 5, null),
+    "super-bestie-bubbles": awardCount(superBestieCount, 1, null),
     "perfect-pop": awardCount(userLogs.filter((l) => l.crispy === 10 && l.syrup === 10 && l.hit === 10).length, 3, null),
     "loyal-customer": maxSpotCount >= 10 ? 1 : 0,
     "taste-twins": awardCount(tasteTwins, 3, null),

@@ -502,6 +502,37 @@ export function PopForm({
               toGive--;
             }
           }
+
+          // Super bestie bubbles: 60-second sync (repeatable), award matched mates too.
+          const superMatchedMateIds = Array.from(
+            new Set(
+              mates
+                .filter((m) => Math.abs(new Date(m.drank_at).getTime() - newTime) <= 60 * 1000)
+                .map((m) => m.user_id),
+            ),
+          );
+
+          for (const mateId of superMatchedMateIds) {
+            const mateLogs = squadLogs.filter((l) => l.user_id === mateId);
+            const mateTargets = computeBadgeCounts(mateId, mateLogs, squadLogs);
+            const mateTarget = mateTargets["super-bestie-bubbles"] ?? 0;
+            const { data: mateBadge } = await supabase
+              .from("user_badges")
+              .select("count")
+              .eq("user_id", mateId)
+              .eq("badge_id", "super-bestie-bubbles")
+              .maybeSingle();
+            const mateExisting = (mateBadge?.count as number | undefined) ?? 0;
+            let toGive = Math.max(0, mateTarget - mateExisting);
+            while (toGive > 0) {
+              await supabase.rpc("award_badge", {
+                p_user_id: mateId,
+                p_badge_id: "super-bestie-bubbles",
+                p_max_count: null,
+              });
+              toGive--;
+            }
+          }
         }
 
         if (unlocked.length > 0) {
