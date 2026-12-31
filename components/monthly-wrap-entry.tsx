@@ -5,6 +5,29 @@ import { MonthlyWrapModal, monthKey, previousMonth } from "@/components/monthly-
 import { popDayDate } from "@/lib/utils";
 import type { PopLog } from "@/lib/types";
 
+function holidayGreeting(displayName: string, now: Date) {
+  const month = now.getMonth(); // 0-based
+  const day = now.getDate();
+
+  const isNthWeekday = (n: number, weekday: number, m: number) => {
+    if (month !== m) return false;
+    const first = new Date(now.getFullYear(), m, 1);
+    const offset = (weekday - first.getDay() + 7) % 7;
+    return day === 1 + offset + (n - 1) * 7;
+  };
+
+  if (month === 0 && day === 1) return `happy new year, ${displayName}! 🎆`;
+  if (month === 1 && day === 14) return `happy valentine's day, ${displayName}! 💗`;
+  if (month === 2 && day === 17) return `happy st. patrick's day, ${displayName}! 🍀`;
+  if (month === 6 && day === 4) return `happy 4th of july, ${displayName}! 🎇`;
+  if (month === 9 && day === 31) return `happy halloween, ${displayName}! 🎃`;
+  if (isNthWeekday(4, 4, 10)) return `happy thanksgiving, ${displayName}! 🦃`; // 4th Thu Nov
+  if (month === 11 && day === 24) return `merry christmas eve, ${displayName}! 🎄`;
+  if (month === 11 && day === 25) return `merry christmas, ${displayName}! 🎄`;
+  if (month === 11 && day === 31) return `happy new year's eve, ${displayName}! 🥂`;
+  return `hi, ${displayName}! 👋`;
+}
+
 export function MonthlyWrapEntry({
   displayName,
   userId,
@@ -54,7 +77,7 @@ export function MonthlyWrapEntry({
             did you pop off last month? 🫧
           </button>
         ) : (
-          <p className="text-sm font-semibold text-pink-dark">hi, {displayName}! 👋</p>
+          <p className="text-sm font-semibold text-pink-dark">{holidayGreeting(displayName, now)}</p>
         )}
 
         <button
