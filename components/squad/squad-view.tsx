@@ -304,12 +304,9 @@ function MemberView({ member, onBack }: { member: MemberViewModel; onBack: () =>
         <p className="text-sm text-foreground">
           they&apos;ve unlocked {member.unlockedStickers} stickers 📖
         </p>
-        <Link href="/collection" className="mt-2 inline-block text-sm font-semibold text-pink-dark hover:underline">
+        <Link href={member.isYou ? "/collection" : `/collection?user=${member.id}`} className="mt-2 inline-block text-sm font-semibold text-pink-dark hover:underline">
           {member.isYou ? "see your collection →" : "see their collection →"}
         </Link>
-        {!member.isYou && (
-          <p className="mt-1 text-[11px] text-muted">(your collection for now — friend collections coming soon)</p>
-        )}
       </section>
 
       {avatarOpen && (

@@ -31,11 +31,15 @@ export function CollectionView({
   flavors,
   logs,
   stickerChoices,
+  isOwner = true,
+  ownerName,
 }: {
   userId: string;
   flavors: PopFlavor[];
   logs: FlavorLog[];
   stickerChoices: StickerChoice[];
+  isOwner?: boolean;
+  ownerName?: string;
 }) {
   const [sort, setSort] = useState<SortMode>("recent");
   const [choices, setChoices] = useState<Record<string, string | null>>(() => {
@@ -133,6 +137,7 @@ export function CollectionView({
   const pickerChoice = pickerFor && pickerHasChoice ? (choices[pickerFor] ?? null) : null;
 
   async function saveChoice(flavorKeyValue: string, imageUrl: string | null) {
+    if (!isOwner) return;
     setSaving(true);
     try {
       const supabase = createClient();
@@ -160,10 +165,10 @@ export function CollectionView({
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Link href="/stats" className="text-sm font-semibold text-pink-dark hover:underline">
+          <Link href={isOwner ? "/stats" : `/stats?user=${userId}`} className="text-sm font-semibold text-pink-dark hover:underline">
             ← back to stats
           </Link>
-          <h1 className="mt-2 text-2xl font-extrabold text-foreground">pop collection</h1>
+          <h1 className="mt-2 text-2xl font-extrabold text-foreground">{isOwner ? "pop collection" : `${(ownerName ?? "their").toLowerCase()}'s pop collection`}</h1>
           <p className="mt-1 text-sm text-muted">
             {unlockedCount} / {total} flavors discovered 🥤
           </p>
@@ -171,7 +176,7 @@ export function CollectionView({
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-wide text-muted">your stickers</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">{isOwner ? "your stickers" : "stickers"}</p>
         <label className="flex items-center gap-2 text-xs font-semibold text-muted">
           <span>sort</span>
           <select
@@ -186,7 +191,7 @@ export function CollectionView({
         </label>
       </div>
 
-      <p className="text-xs text-muted">tap a sticker to swap in your own photo 📸</p>
+      {isOwner && <p className="text-xs text-muted">tap a sticker to swap in your own photo 📸</p>}
 
       <div className="grid grid-cols-2 gap-3">
         {items.map((item) => {
@@ -206,10 +211,10 @@ export function CollectionView({
               <button
                 type="button"
                 onClick={() => {
-                  if (item.unlocked) setPickerFor(item.key);
+                  if (isOwner && item.unlocked) setPickerFor(item.key);
                 }}
-                className={`flex flex-col items-center justify-center ${item.unlocked ? "hover:-translate-y-0.5 transition" : ""}`}
-                aria-label={item.unlocked ? `choose sticker for ${item.name.toLowerCase()}` : `${item.name.toLowerCase()} locked`}
+                className={`flex flex-col items-center justify-center ${isOwner && item.unlocked ? "hover:-translate-y-0.5 transition" : ""}`}
+                aria-label={item.unlocked ? (isOwner ? `choose sticker for ${item.name.toLowerCase()}` : `${item.name.toLowerCase()} unlocked`) : `${item.name.toLowerCase()} locked`}
               >
                 <div className="flex h-20 w-20 items-center justify-center sm:h-24 sm:w-24">
                   {item.unlocked ? (
