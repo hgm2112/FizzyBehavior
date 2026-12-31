@@ -74,6 +74,8 @@ export function PopFeed({
               showOwner={showOwner}
               canDelete={pop.user_id === currentUserId}
               compact={compact}
+              currentUserId={currentUserId}
+              socialEnabled={showOwner}
             />
           ))}
         </div>

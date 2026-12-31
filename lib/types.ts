@@ -48,6 +48,20 @@ export type FountainSpot = {
   name: string;
 };
 
+export type PopLike = {
+  user_id: string;
+  pop_id: string;
+};
+
+export type PopComment = {
+  id: string;
+  user_id: string;
+  pop_id: string;
+  text: string;
+  created_at: string;
+  profiles?: Pick<Profile, "display_name">;
+};
+
 export type PopLog = {
   id: string;
   user_id: string;
@@ -64,6 +78,8 @@ export type PopLog = {
   image_url: string | null;
   created_at: string;
   profiles?: Profile; // joined
+  pop_likes?: PopLike[];
+  pop_comments?: PopComment[];
 };
 
 export type SquadMember = {

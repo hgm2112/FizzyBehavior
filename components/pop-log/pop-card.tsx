@@ -4,8 +4,9 @@ import { useState } from "react";
 import { formatDay, formatTime, isHomeLocation } from "@/lib/utils";
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
-import type { PopLog } from "@/lib/types";
+import type { PopComment, PopLog } from "@/lib/types";
 import { DeletePopButton } from "@/components/pop-log/delete-pop-button";
+import { createClient } from "@/lib/supabase/client";
 
 function Pill({ emoji, label, value }: { emoji: string; label: string; value: number }) {
   return (
@@ -22,16 +23,88 @@ export function PopCard({
   canDelete,
   compact,
   mediaStyle = "default",
+  currentUserId,
+  socialEnabled = false,
 }: {
   pop: PopLog;
   showOwner?: boolean;
   canDelete?: boolean;
   compact?: boolean;
   mediaStyle?: "default" | "sticker";
+  currentUserId?: string;
+  socialEnabled?: boolean;
 }) {
   const owner = pop.profiles?.display_name ?? "Someone";
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const canColor = getFlavorColor(pop.flavor);
+
+  const [likedByMe, setLikedByMe] = useState(
+    !!currentUserId && (pop.pop_likes ?? []).some((l) => l.user_id === currentUserId),
+  );
+  const [likeCount, setLikeCount] = useState((pop.pop_likes ?? []).length);
+  const [comments, setComments] = useState<PopComment[]>(
+    [...(pop.pop_comments ?? [])].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    ),
+  );
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [likePending, setLikePending] = useState(false);
+  const [commentPending, setCommentPending] = useState(false);
+
+  const isOwn = !!currentUserId && pop.user_id === currentUserId;
+  const canLike = socialEnabled && !!currentUserId && !isOwn;
+  const showSocial = socialEnabled && !!currentUserId;
+
+  async function toggleLike() {
+    if (!canLike || likePending) return;
+    const nextLiked = !likedByMe;
+    setLikedByMe(nextLiked);
+    setLikeCount((c) => c + (nextLiked ? 1 : -1));
+    setLikePending(true);
+    try {
+      const supabase = createClient();
+      if (nextLiked) {
+        const { error } = await supabase.from("pop_likes").insert({ user_id: currentUserId, pop_id: pop.id });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("pop_likes")
+          .delete()
+          .eq("user_id", currentUserId)
+          .eq("pop_id", pop.id);
+        if (error) throw error;
+      }
+    } catch {
+      // rollback
+      setLikedByMe(!nextLiked);
+      setLikeCount((c) => c + (nextLiked ? -1 : 1));
+    } finally {
+      setLikePending(false);
+    }
+  }
+
+  async function submitComment() {
+    const text = commentText.trim();
+    if (!text || !currentUserId || commentPending) return;
+    setCommentPending(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("pop_comments")
+        .insert({ user_id: currentUserId, pop_id: pop.id, text })
+        .select("id, user_id, pop_id, text, created_at, profiles(display_name)")
+        .single();
+      if (error) throw error;
+      if (data) {
+        setComments((prev) => [...prev, data as unknown as PopComment]);
+        setCommentText("");
+        setCommentsOpen(true);
+      }
+    } finally {
+      setCommentPending(false);
+    }
+  }
 
   if (compact) {
     return (
@@ -51,25 +124,117 @@ export function PopCard({
               </p>
             </div>
           </div>
-          {canDelete && <DeletePopButton id={pop.id} />}
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {canDelete && <DeletePopButton id={pop.id} />}
+            {showSocial && (
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={toggleLike}
+                  disabled={!canLike || likePending}
+                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
+                    likedByMe ? "text-pink-dark" : "text-muted"
+                  } ${canLike ? "hover:bg-pink-soft/60" : "cursor-default opacity-90"}`}
+                  aria-label={isOwn ? "likes on your pop" : likedByMe ? "unlike this pop" : "like this pop"}
+                  title={isOwn ? "likes" : likedByMe ? "unlike" : "like"}
+                >
+                  <span className="text-sm leading-none">{likedByMe ? "💗" : "🤍"}</span>
+                  <span>{likeCount}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCommentsOpen((v) => !v)}
+                  className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
+                  aria-label={commentsOpen ? "hide comments" : "show comments"}
+                  title="comments"
+                >
+                  <span className="text-sm leading-none">💬</span>
+                  <span>{comments.length}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         <div className="mt-2 flex flex-nowrap gap-1.5 overflow-hidden">
           <Pill emoji="✨" label="crispy" value={pop.crispy} />
           <Pill emoji="🍭" label="syrup" value={pop.syrup} />
           <Pill emoji="💥" label="hit" value={pop.hit} />
         </div>
+
+        {showSocial && commentsOpen && (
+          <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2">
+            {comments.length > 0 && (
+              <div className="mb-2 flex flex-col gap-1.5">
+                {comments.map((c) => (
+                  <div key={c.id} className="rounded-xl bg-white/80 px-2.5 py-1.5 text-[11px] text-foreground">
+                    <span className="font-bold text-pink-dark">
+                      {(c.profiles?.display_name ?? "someone").toLowerCase()}:
+                    </span>{" "}
+                    <span>{c.text}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void submitComment();
+                  }
+                }}
+                placeholder="say something nice..."
+                className="min-w-0 flex-1 rounded-full border border-card-border bg-white px-3 py-1.5 text-[11px] text-foreground outline-none placeholder:text-muted/70 focus:border-pink"
+                maxLength={280}
+              />
+              <button
+                type="button"
+                onClick={() => void submitComment()}
+                disabled={commentPending || commentText.trim().length === 0}
+                className="rounded-full bg-pink px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+              >
+                {commentPending ? "..." : "send"}
+              </button>
+            </div>
+          </div>
+        )}
       </article>
     );
   }
 
   return (
-    <article className="flex gap-4 rounded-3xl border border-card-border bg-card px-4 py-3 shadow-sm">
-      {mediaStyle === "sticker" ? (
-        pop.image_url ? (
+    <article className="rounded-3xl border border-card-border bg-card px-4 py-3 shadow-sm">
+      <div className="flex gap-4">
+        {mediaStyle === "sticker" ? (
+          pop.image_url ? (
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft shadow-sm transition hover:scale-[1.02]"
+              aria-label={`open ${pop.flavor.toLowerCase()} photo`}
+              title="tap to enlarge"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={pop.image_url}
+                alt={`${pop.flavor.toLowerCase()} pop`}
+                className="h-full w-full object-cover"
+              />
+            </button>
+          ) : (
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
+              <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
+            </div>
+          )
+        ) : pop.image_url ? (
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-pink-soft bg-pink-soft shadow-sm transition hover:scale-[1.02]"
+            className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-card-border bg-pink-soft transition hover:scale-[1.02]"
             aria-label={`open ${pop.flavor.toLowerCase()} photo`}
             title="tap to enlarge"
           >
@@ -84,31 +249,11 @@ export function PopCard({
           <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
             <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
           </div>
-        )
-      ) : pop.image_url ? (
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-card-border bg-pink-soft transition hover:scale-[1.02]"
-          aria-label={`open ${pop.flavor.toLowerCase()} photo`}
-          title="tap to enlarge"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={pop.image_url}
-            alt={`${pop.flavor.toLowerCase()} pop`}
-            className="h-full w-full object-cover"
-          />
-        </button>
-      ) : (
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-card-border bg-pink-soft/40 p-2">
-          <PopTypeSticker type={pop.type} color={canColor} className="h-full w-auto drop-shadow-sm" title={pop.flavor} />
-        </div>
-      )}
+        )}
 
-      <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             {showOwner && (
               <p className="text-[11px] font-bold uppercase tracking-wide text-pink-dark">
                 {owner}
@@ -122,7 +267,37 @@ export function PopCard({
               {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
             </p>
           </div>
-          {canDelete && <DeletePopButton id={pop.id} />}
+
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {canDelete && <DeletePopButton id={pop.id} />}
+            {showSocial && (
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={toggleLike}
+                  disabled={!canLike || likePending}
+                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
+                    likedByMe ? "text-pink-dark" : "text-muted"
+                  } ${canLike ? "hover:bg-pink-soft/60" : "cursor-default opacity-90"}`}
+                  aria-label={isOwn ? "likes on your pop" : likedByMe ? "unlike this pop" : "like this pop"}
+                  title={isOwn ? "likes" : likedByMe ? "unlike" : "like"}
+                >
+                  <span className="text-sm leading-none">{likedByMe ? "💗" : "🤍"}</span>
+                  <span>{likeCount}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCommentsOpen((v) => !v)}
+                  className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-muted transition hover:bg-pink-soft/60"
+                  aria-label={commentsOpen ? "hide comments" : "show comments"}
+                  title="comments"
+                >
+                  <span className="text-sm leading-none">💬</span>
+                  <span>{comments.length}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="mt-2 flex flex-nowrap gap-1.5 overflow-hidden">
@@ -130,7 +305,51 @@ export function PopCard({
           <Pill emoji="🍭" label="syrup" value={pop.syrup} />
           <Pill emoji="💥" label="hit" value={pop.hit} />
         </div>
+
+        </div>
       </div>
+
+      {showSocial && commentsOpen && (
+        <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2">
+          {comments.length > 0 && (
+            <div className="mb-2 flex flex-col gap-1.5">
+              {comments.map((c) => (
+                <div key={c.id} className="rounded-xl bg-white/80 px-2.5 py-1.5 text-[11px] text-foreground">
+                  <span className="font-bold text-pink-dark">
+                    {(c.profiles?.display_name ?? "someone").toLowerCase()}:
+                  </span>{" "}
+                  <span>{c.text}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void submitComment();
+                }
+              }}
+              placeholder="say something nice..."
+              className="min-w-0 flex-1 rounded-full border border-card-border bg-white px-3 py-1.5 text-[11px] text-foreground outline-none placeholder:text-muted/70 focus:border-pink"
+              maxLength={280}
+            />
+            <button
+              type="button"
+              onClick={() => void submitComment()}
+              disabled={commentPending || commentText.trim().length === 0}
+              className="rounded-full bg-pink px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+            >
+              {commentPending ? "..." : "send"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {lightboxOpen && pop.image_url && (
         <div
