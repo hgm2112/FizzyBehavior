@@ -135,37 +135,23 @@ export async function getSquadPopLogs(squadId: string) {
   try {
     const { supabase } = await getCurrentUser();
     const profileCols = "profiles(id, display_name, friend_code, avatar_url, avatar_config)";
-    const socialCols = "pop_likes(user_id, pop_id), pop_comments(id, user_id, pop_id, text, created_at, profiles(display_name))";
 
     const base =
       `id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, created_at, ${profileCols}`;
-    const social = `${base}, ${socialCols}`;
-
     const baseNoTemp =
       `id, user_id, squad_id, drank_at, flavor, flavor_id, edition, is_backfill, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at, ${profileCols}`;
-    const socialNoTemp = `${baseNoTemp}, ${socialCols}`;
-
     const baseNoBackfill =
       `id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, created_at, ${profileCols}`;
-    const socialNoBackfill = `${baseNoBackfill}, ${socialCols}`;
     const baseNoBackfillNoTemp =
       `id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at, ${profileCols}`;
-    const socialNoBackfillNoTemp = `${baseNoBackfillNoTemp}, ${socialCols}`;
-
     const baseNoEdition =
       `id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, created_at, ${profileCols}`;
-    const socialNoEdition = `${baseNoEdition}, ${socialCols}`;
     const baseNoEditionNoTemp =
       `id, user_id, squad_id, drank_at, flavor, flavor_id, type, location, location_id, crispy, syrup, hit, image_url, notes, created_at, ${profileCols}`;
-    const socialNoEditionNoTemp = `${baseNoEditionNoTemp}, ${socialCols}`;
 
+    let logs: PopLog[] = [];
+    let loaded = false;
     for (const select of [
-      social,
-      socialNoTemp,
-      socialNoBackfill,
-      socialNoBackfillNoTemp,
-      socialNoEdition,
-      socialNoEditionNoTemp,
       base,
       baseNoTemp,
       baseNoBackfill,
@@ -178,11 +164,62 @@ export async function getSquadPopLogs(squadId: string) {
         .select(select)
         .eq("squad_id", squadId)
         .order("drank_at", { ascending: false });
-      if (!error) return (data ?? []) as unknown as PopLog[];
+      if (!error) {
+        logs = (data ?? []) as unknown as PopLog[];
+        loaded = true;
+        break;
+      }
     }
 
-    console.error("getSquadPopLogs error: all select attempts failed");
-    return [] as PopLog[];
+    if (!loaded) {
+      console.error("getSquadPopLogs error: all select attempts failed");
+      return [] as PopLog[];
+    }
+
+    const popIds = logs.map((l) => l.id);
+    if (popIds.length === 0) return logs;
+
+    const [likesRes, commentsRes] = await Promise.all([
+      supabase.from("pop_likes").select("user_id, pop_id").in("pop_id", popIds),
+      supabase
+        .from("pop_comments")
+        .select("id, user_id, pop_id, text, created_at, profiles(display_name)")
+        .in("pop_id", popIds)
+        .order("created_at", { ascending: true }),
+    ]);
+
+    if (likesRes.error) console.error("getSquadPopLogs likes error:", likesRes.error);
+    if (commentsRes.error) console.error("getSquadPopLogs comments error:", commentsRes.error);
+
+    const likesByPop = new Map<string, Array<{ user_id: string; pop_id: string }>>();
+    for (const like of (likesRes.data ?? []) as Array<{ user_id: string; pop_id: string }>) {
+      const arr = likesByPop.get(like.pop_id) ?? [];
+      arr.push(like);
+      likesByPop.set(like.pop_id, arr);
+    }
+
+    const commentsByPop = new Map<string, Array<{
+      id: string; user_id: string; pop_id: string; text: string; created_at: string;
+      profiles?: { display_name: string };
+    }>>();
+    for (const comment of (commentsRes.data ?? []) as Array<{
+      id: string; user_id: string; pop_id: string; text: string; created_at: string;
+      profiles?: { display_name: string } | { display_name: string }[] | null;
+    }>) {
+      const normalized = {
+        ...comment,
+        profiles: Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles ?? undefined,
+      };
+      const arr = commentsByPop.get(comment.pop_id) ?? [];
+      arr.push(normalized);
+      commentsByPop.set(comment.pop_id, arr);
+    }
+
+    return logs.map((l) => ({
+      ...l,
+      pop_likes: likesByPop.get(l.id) ?? [],
+      pop_comments: commentsByPop.get(l.id) ?? [],
+    }));
   } catch (err) {
     console.error("getSquadPopLogs unexpected error:", err);
     return [] as PopLog[];
