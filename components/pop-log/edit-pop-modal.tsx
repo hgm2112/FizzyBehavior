@@ -43,7 +43,9 @@ export function EditPopModal({
   );
   const [spotOpen, setSpotOpen] = useState(false);
 
-  const [imageUrl, setImageUrl] = useState(pop.image_url ?? "");
+  const [imageUrl] = useState(pop.image_url ?? "");
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
   const [drankAtLocal, setDrankAtLocal] = useState(() => toLocalDateTimeInputValue(new Date(pop.drank_at)));
 
   const [pending, setPending] = useState(false);
@@ -228,7 +230,7 @@ export function EditPopModal({
           type,
           location: resolvedSpot?.name.toLowerCase() ?? null,
           location_id: resolvedSpot?.id ?? null,
-          image_url: imageUrl.trim() || null,
+          image_url: removePhoto ? null : (imageUrl.trim() || null),
           ...(isBackfill ? { drank_at: drankAtIso } : {}),
         })
         .eq("id", pop.id)
@@ -403,10 +405,45 @@ export function EditPopModal({
             </div>
           )}
 
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            photo link (optional)
-            <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." className="rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink" />
-          </label>
+          {imageUrl.trim() && !removePhoto && (
+            <div className="flex flex-col gap-2 text-sm font-semibold">
+              <span>photo</span>
+              <div className="flex items-center gap-3 rounded-2xl border border-card-border bg-background px-3 py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageUrl} alt="pop photo" className="h-14 w-14 rounded-xl object-cover" />
+                {!confirmRemovePhoto ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRemovePhoto(true)}
+                    className="text-xs font-semibold text-muted hover:text-red-dark hover:underline"
+                  >
+                    remove photo
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-red-dark">remove photo?</span>
+                    <button
+                      type="button"
+                      onClick={() => { setRemovePhoto(true); setConfirmRemovePhoto(false); }}
+                      className="rounded-full bg-red-soft/60 px-2 py-1 font-bold text-red-dark hover:bg-red-soft"
+                    >
+                      yes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemovePhoto(false)}
+                      className="rounded-full px-2 py-1 font-semibold text-muted hover:bg-pink-soft/60"
+                    >
+                      no
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {(!imageUrl.trim() || removePhoto) && (
+            <p className="text-xs text-muted">no photo attached.</p>
+          )}
 
           <div className="rounded-2xl bg-pink-soft/40 px-3 py-2 text-xs text-muted">
             crispy {pop.crispy}/10 · syrup {pop.syrup}/10 · hit {pop.hit}/10 (ratings stay locked)
