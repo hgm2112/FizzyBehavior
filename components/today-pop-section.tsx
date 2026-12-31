@@ -30,15 +30,15 @@ export function TodayPopSection({
   }, [logs, members, profileId]);
 
   return (
-    <div>
-      <DailyPopCheck count={myTodayCount} />
+    <section className="rounded-3xl border border-card-border bg-white px-5 py-4 shadow-sm">
+      <DailyPopCheck count={myTodayCount} embedded />
 
       {showSquad && memberToday.length > 0 && (
-        <div className="mt-4 rounded-3xl border border-card-border bg-card px-4 py-3 shadow-sm">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">
+        <div className="mt-5 border-t border-card-border pt-4">
+          <p className="mb-3 text-center text-xs font-bold uppercase tracking-wide text-muted">
             squad today
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             {memberToday.map((m) => (
               <div
                 key={m.user_id}
@@ -52,6 +52,6 @@ export function TodayPopSection({
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -2,6 +2,7 @@ import Image from "next/image";
 
 type Props = {
   count: number;
+  embedded?: boolean;
 };
 
 function getState(count: number) {
@@ -41,11 +42,10 @@ function getState(count: number) {
   };
 }
 
-export function DailyPopCheck({ count }: Props) {
+export function DailyPopCheck({ count, embedded = false }: Props) {
   const state = getState(count);
-
-  return (
-    <section className="rounded-3xl border border-card-border bg-white px-5 py-4 shadow-sm">
+  const content = (
+    <>
       <div className="flex items-center justify-center gap-2">
         <Image
           src="/3bubbles.svg"
@@ -91,6 +91,14 @@ export function DailyPopCheck({ count }: Props) {
       </div>
 
       <p className="mt-4 text-center text-sm lowercase text-muted">{state.message}</p>
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <section className="rounded-3xl border border-card-border bg-white px-5 py-4 shadow-sm">
+      {content}
     </section>
   );
 }
