@@ -77,16 +77,16 @@ export function Nav({
                 <Link
                   key={l.href}
                   href={l.href}
-                  className={`rounded-full px-3 py-2 text-sm font-bold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold transition ${
                     active
                       ? "bg-pink-soft text-pink-dark"
                       : "text-muted hover:bg-pink-soft/60"
                   }`}
                 >
                   {l.icon ? (
-                    <Image src={l.icon} alt="" width={20} height={20} className="mr-1 h-5 w-5" aria-hidden="true" />
+                    <Image src={l.icon} alt="" width={20} height={20} className="h-5 w-5 shrink-0" aria-hidden="true" />
                   ) : (
-                    <span className="mr-1">{l.emoji}</span>
+                    <span className="leading-none">{l.emoji}</span>
                   )}
                   {l.label}
                 </Link>
