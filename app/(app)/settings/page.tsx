@@ -53,7 +53,7 @@ export default async function SettingsPage() {
       <section className="rounded-3xl border border-card-border bg-card px-6 py-4 shadow-sm">
         <p className="text-sm font-semibold text-pink-dark">your avatar 🫧</p>
         <h2 className="mt-1 text-xl font-extrabold text-foreground">make it cute</h2>
-        <p className="mt-2 text-sm text-muted">pick a pop can, bubble, or star — then make it yours.</p>
+        <p className="mt-2 text-sm text-muted">pick a pop can, bubble, star, or mermer — then make it yours.</p>
         <div className="mt-5">
           <AvatarEditor userId={profile.id} initialConfig={profile.avatar_config} />
         </div>
