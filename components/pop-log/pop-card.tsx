@@ -197,21 +197,7 @@ export function PopCard({
           </div>
         </div>
 
-        {noteOpen && pop.notes?.trim() && (
-          <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2 text-[11px] text-foreground">
-            <span className="mr-1">📝</span>
-            <span className="font-semibold text-pink-dark">note:</span> {pop.notes}
-          </div>
-        )}
-
-        {noteOpen && pop.notes?.trim() && (
-        <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2 text-[11px] text-foreground">
-          <span className="mr-1">📝</span>
-          <span className="font-semibold text-pink-dark">note:</span> {pop.notes}
-        </div>
-      )}
-
-      {showSocial && commentsOpen && (
+        {showSocial && commentsOpen && (
           <div className="mt-3 rounded-2xl border border-card-border/70 bg-pink-soft/25 px-3 py-2">
             {comments.length > 0 && (
               <div className="mb-2 flex flex-col gap-1.5">
@@ -249,6 +235,17 @@ export function PopCard({
               >
                 {commentPending ? "..." : "send"}
               </button>
+            </div>
+          </div>
+        )}
+        {noteOpen && pop.notes?.trim() && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setNoteOpen(false)} role="dialog" aria-label="pop note">
+            <div className="w-full max-w-sm rounded-3xl border border-card-border bg-white px-5 py-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-extrabold text-foreground">📝 note</p>
+                <button type="button" onClick={() => setNoteOpen(false)} className="rounded-full px-2 py-1 text-xs font-bold text-muted hover:bg-pink-soft/60" aria-label="close note">✕</button>
+              </div>
+              <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">{pop.notes}</p>
             </div>
           </div>
         )}
@@ -453,6 +450,17 @@ export function PopCard({
               alt={`${name} pop`}
               className="max-h-[85vh] w-full rounded-3xl border-4 border-white object-contain bg-white shadow-xl"
             />
+          </div>
+        </div>
+      )}
+      {noteOpen && pop.notes?.trim() && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setNoteOpen(false)} role="dialog" aria-label="pop note">
+          <div className="w-full max-w-sm rounded-3xl border border-card-border bg-white px-5 py-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-extrabold text-foreground">📝 note</p>
+              <button type="button" onClick={() => setNoteOpen(false)} className="rounded-full px-2 py-1 text-xs font-bold text-muted hover:bg-pink-soft/60" aria-label="close note">✕</button>
+            </div>
+            <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">{pop.notes}</p>
           </div>
         </div>
       )}
