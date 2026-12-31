@@ -5,6 +5,7 @@ import { formatDay, formatTime, isHomeLocation, popDisplayName } from "@/lib/uti
 import { getFlavorColor } from "@/lib/flavor-colors";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import type { PopComment, PopLog } from "@/lib/types";
+import { popTempEmoji } from "@/lib/types";
 import { EditPopModal } from "@/components/pop-log/edit-pop-modal";
 import { createClient } from "@/lib/supabase/client";
 
@@ -93,6 +94,7 @@ export function PopCard({
   const [noteOpen, setNoteOpen] = useState(false);
   const name = popDisplayName(pop.flavor, pop.edition);
   const canColor = getFlavorColor(pop.flavor);
+  const tempEmoji = popTempEmoji(pop.temp);
 
   const [likedByMe, setLikedByMe] = useState(
     !!currentUserId && (pop.pop_likes ?? []).some((l) => l.user_id === currentUserId),
@@ -218,6 +220,11 @@ export function PopCard({
               <Pill emoji="✨" label="crispy" value={pop.crispy} />
               <Pill emoji="🍭" label="syrup" value={pop.syrup} />
               <Pill emoji="💥" label="hit" value={pop.hit} />
+              {tempEmoji && (
+                <span className="whitespace-nowrap rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">
+                  {tempEmoji}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-center gap-1">
@@ -405,6 +412,11 @@ export function PopCard({
               <Pill emoji="✨" label="crispy" value={pop.crispy} />
               <Pill emoji="🍭" label="syrup" value={pop.syrup} />
               <Pill emoji="💥" label="hit" value={pop.hit} />
+              {tempEmoji && (
+                <span className="whitespace-nowrap rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">
+                  {tempEmoji}
+                </span>
+              )}
             </div>
           </div>
         </div>

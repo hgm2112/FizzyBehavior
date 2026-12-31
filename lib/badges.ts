@@ -26,11 +26,14 @@ export const BADGES: BadgeDef[] = [
   { id: "first-fizz", name: "first fizz", emoji: "🥤", description: "Log your very first pop.", step: 1, maxCount: 1, category: "easy" },
   { id: "the-trifecta", name: "the trifecta", emoji: "🥫", description: "Log all 3 types: can, fountain, and bottle.", step: 1, maxCount: 1, category: "easy" },
   { id: "paparazzi-debut", name: "paparazzi debut", emoji: "📸", description: "Log your first pop with a photo.", step: 1, maxCount: 1, category: "easy" },
+  { id: "brain-freeze", name: "brain freeze", emoji: "🧊", description: "log a pop that's straight-up frozen 🧊", step: 1, maxCount: 1, category: "easy" },
+  { id: "room-temp-rebel", name: "room temp rebel", emoji: "🌡️", description: "log a pop at room temp, no chill 🌡️", step: 1, maxCount: 1, category: "easy" },
   { id: "the-flat-tire", name: "the flat tire", emoji: "🫠", description: "Rate a pop 1/10 on crispy (every 5th time).", step: 5, maxCount: null, category: "easy" },
   { id: "basically-water", name: "basically water", emoji: "💧", description: "Rate a pop 1/10 on syrup (every 5th time).", step: 5, maxCount: null, category: "easy" },
   { id: "sugar-rush", name: "sugar rush", emoji: "🍭", description: "Rate a pop 10/10 on syrup (every 5th time).", step: 5, maxCount: null, category: "easy" },
   // medium
   { id: "double-digits", name: "double digits", emoji: "🔢", description: "Log 10 pops total (every 10).", step: 10, maxCount: null, category: "medium" },
+  { id: "perfect-chill", name: "perfect chill", emoji: "❄️", description: "every 15 chilled pops you nail the temp ❄️", step: 15, maxCount: null, category: "medium" },
   { id: "the-streak", name: "the streak", emoji: "🔥", description: "Hit a 3-day pop streak (every 3 days).", step: 3, maxCount: null, category: "medium" },
   { id: "night-owl", name: "night owl", emoji: "🦉", description: "Log pops between 10:00 PM and 3:59 AM (every 5th time).", step: 5, maxCount: null, category: "medium" },
   { id: "early-bird", name: "early bird", emoji: "🐦", description: "Log pops between 4:00 AM and 9:59 AM (every 5th time).", step: 5, maxCount: null, category: "medium" },
@@ -136,6 +139,9 @@ export function computeBadgeCounts(
   const timeSquadLogs = squadLogs.filter((l) => !l.is_backfill);
 
   const total = userLogs.length;
+  const frozenCount = userLogs.filter((l) => l.temp === "frozen").length;
+  const warmCount = userLogs.filter((l) => l.temp === "warm").length;
+  const chilledCount = userLogs.filter((l) => l.temp === "chilled").length;
   const distinctLocations = new Set(
     userLogs
       .map((l) => (l.location_id ?? l.location?.trim().toLowerCase() ?? ""))
@@ -237,10 +243,13 @@ export function computeBadgeCounts(
     "first-fizz": total >= 1 ? 1 : 0,
     "the-trifecta": hasCan && hasFountain && hasBottle ? 1 : 0,
     "paparazzi-debut": userLogs.some((l) => !!l.image_url) ? 1 : 0,
+    "brain-freeze": frozenCount >= 1 ? 1 : 0,
+    "room-temp-rebel": warmCount >= 1 ? 1 : 0,
     "the-flat-tire": awardCount(userLogs.filter((l) => l.crispy === 1).length, 5, null),
     "basically-water": awardCount(userLogs.filter((l) => l.syrup === 1).length, 5, null),
     "sugar-rush": awardCount(userLogs.filter((l) => l.syrup === 10).length, 5, null),
     "double-digits": awardCount(total, 10, null),
+    "perfect-chill": awardCount(chilledCount, 15, null),
     "the-streak": awardCount(streakMax, 3, null),
     "night-owl": awardCount(nightCount, 5, null),
     "early-bird": awardCount(earlyCount, 5, null),

@@ -10,6 +10,7 @@ import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 import { MonthlyWrapModal, isCompletedMonth } from "@/components/monthly-wrap";
 import { Avatar } from "@/components/avatar";
 import type { PopLog, Profile, UserBadgeAward } from "@/lib/types";
+import { popTempEmoji } from "@/lib/types";
 
 type Tab = "highlights" | "ratings" | "calendar";
 
@@ -113,7 +114,7 @@ function BadgeRow({
               title={badge.name}
             >
               <span aria-hidden="true">{badge.emoji}</span>
-              {badge.maxCount !== 1 && (count >= 2 || (isSuperBestie && count >= 1)) && (
+              {badge.maxCount !== 1 && (count >= 2 || ((isSuperBestie || badge.id === "perfect-chill") && count >= 1)) && (
                 <span className={`absolute -right-1 -top-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow ${isSuperBestie ? "bg-[#D9C2A3] text-[#5C4A3A]" : "bg-pink"}`}>
                   {badgeCounterLabel(badge.id, count)}
                 </span>
@@ -977,16 +978,21 @@ function PersonCalendar({
                                   </div>
                                 </div>
                                 <p className="truncate text-[11px] text-muted">
-                                  {formatTime(pop.drank_at)} · {pop.type.toLowerCase()}{place ? ` · ${place}` : ""}
+                                  {formatTime(pop.drank_at)} · {pop.type.toLowerCase()}{place ? ` · ${place}` : ""}{popTempEmoji(pop.temp) ? ` · ${popTempEmoji(pop.temp)}` : ""}
                                 </p>
                               </button>
                             </div>
 
                             {expanded && (
-                              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                              <div className={`mt-2 grid gap-1.5 ${popTempEmoji(pop.temp) ? "grid-cols-4" : "grid-cols-3"}`}>
                                 <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">✨ crispy {pop.crispy}/10</span>
                                 <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">🍭 syrup {pop.syrup}/10</span>
                                 <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">💥 hit {pop.hit}/10</span>
+                                {popTempEmoji(pop.temp) && (
+                                  <span className="rounded-full bg-pink-soft px-2 py-1 text-center text-[11px] font-bold text-pink-dark">
+                                    {popTempEmoji(pop.temp)} temp
+                                  </span>
+                                )}
                               </div>
                             )}
                           </div>

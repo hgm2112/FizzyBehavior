@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BADGES, computeBadgeCounts, diffBadgeAwards } from "@/lib/badges";
 import { isHomeLocation, toLocalDateTimeInputValue } from "@/lib/utils";
-import type { PopLog } from "@/lib/types";
+import { POP_TEMP_OPTIONS, type PopLog, type PopTemp } from "@/lib/types";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 
 type FlavorOption = { id: string; name: string; is_diet?: boolean };
@@ -38,6 +38,7 @@ export function EditPopModal({
   const [editionOpen, setEditionOpen] = useState(false);
 
   const [type, setType] = useState(pop.type);
+  const [temp, setTemp] = useState<PopTemp | null>(pop.temp ?? null);
   const [spotQuery, setSpotQuery] = useState((pop.location && !isHomeLocation(pop.location) ? pop.location : "").toLowerCase());
   const [selectedSpot, setSelectedSpot] = useState<SpotOption | null>(
     pop.location_id && pop.location && !isHomeLocation(pop.location) ? { id: pop.location_id, name: pop.location } : null,
@@ -255,6 +256,7 @@ export function EditPopModal({
           flavor_id: resolvedFlavor.id,
           edition: editionVal,
           type,
+          temp,
           location: resolvedSpot?.name.toLowerCase() ?? null,
           location_id: resolvedSpot?.id ?? null,
           image_url: removePhoto ? null : (imageUrl.trim() || null),
@@ -271,7 +273,7 @@ export function EditPopModal({
       try {
         const myLogsRes = await supabase
           .from("pop_logs")
-          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, is_backfill, created_at")
           .eq("user_id", user.id)
           .order("drank_at", { ascending: false })
           .limit(500);
@@ -285,7 +287,7 @@ export function EditPopModal({
         const squadLogsRes = membership?.squad_id
           ? await supabase
               .from("pop_logs")
-              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, is_backfill, created_at")
               .eq("squad_id", membership.squad_id)
               .order("drank_at", { ascending: false })
               .limit(1000)
@@ -409,6 +411,42 @@ export function EditPopModal({
                       <PopTypeSticker type={opt.value} color={selected ? "#F07FA5" : "#DCC8D0"} className="h-full w-auto" title={opt.label} />
                     </div>
                     <span className={`text-[10px] font-bold leading-none ${selected ? "text-pink-dark" : "text-muted"}`}>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 text-sm font-semibold">
+            <span>temp</span>
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+              {POP_TEMP_OPTIONS.map((opt) => {
+                const selected = temp === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setTemp((prev) => (prev === opt.value ? null : opt.value))}
+                    className="flex flex-col items-center gap-1"
+                    aria-pressed={selected}
+                    aria-label={opt.label}
+                    title={opt.label}
+                  >
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-lg transition ${
+                        selected
+                          ? "border-pink bg-pink-soft shadow-sm"
+                          : "border-pink-soft/80 bg-white hover:bg-pink-soft/30"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <span className={opt.value === "chilled" ? "translate-x-[0.5px] translate-y-[1px]" : undefined}>
+                        {opt.emoji}
+                      </span>
+                    </span>
+                    <span className={`text-[10px] font-bold leading-none ${selected ? "text-pink-dark" : "text-muted"}`}>
+                      {opt.label}
+                    </span>
                   </button>
                 );
               })}

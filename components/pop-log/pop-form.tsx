@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BADGES, computeBadgeCounts, diffBadgeAwards } from "@/lib/badges";
 import { isHomeLocation } from "@/lib/utils";
-import type { PopLog } from "@/lib/types";
+import { POP_TEMP_OPTIONS, type PopLog, type PopTemp } from "@/lib/types";
 import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 
 type FlavorOption = {
@@ -47,6 +47,7 @@ export function PopForm({
   const [drankAtLocal, setDrankAtLocal] = useState(() => (backfill ? defaultBackfillValue() : ""));
   const [type, setType] = useState("Can");
   const [edition, setEdition] = useState("");
+  const [temp, setTemp] = useState<PopTemp | null>("chilled");
   const [crispy, setCrispy] = useState(7);
   const [syrup, setSyrup] = useState(7);
   const [hit, setHit] = useState(7);
@@ -450,12 +451,13 @@ export function PopForm({
           crispy: crispyVal,
           syrup: syrupVal,
           hit: hitVal,
+          temp: temp,
           image_url: finalImageUrl,
           notes: notesVal,
           drank_at: drankAtIso,
           is_backfill: isBackfill,
         })
-        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
+        .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, is_backfill, created_at")
         .single();
 
       if (error) {
@@ -469,7 +471,7 @@ export function PopForm({
         const insertedLog = inserted as unknown as PopLog;
         const myLogsRes = await supabase
           .from("pop_logs")
-          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
+          .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, is_backfill, created_at")
           .eq("user_id", user.id)
           .order("drank_at", { ascending: false })
           .limit(500);
@@ -477,7 +479,7 @@ export function PopForm({
         const squadLogsRes = membership?.squad_id
           ? await supabase
               .from("pop_logs")
-              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, image_url, notes, is_backfill, created_at")
+              .select("id, user_id, squad_id, drank_at, flavor, flavor_id, edition, type, location, location_id, crispy, syrup, hit, temp, image_url, notes, is_backfill, created_at")
               .eq("squad_id", membership.squad_id)
               .order("drank_at", { ascending: false })
               .limit(1000)
@@ -596,6 +598,7 @@ export function PopForm({
         setEditions((prev) => [editionVal, ...prev.filter((e) => e !== editionVal)]);
       }
       setEdition("");
+      setTemp("chilled");
       setCrispy(7);
       setSyrup(7);
       setHit(7);
@@ -852,6 +855,42 @@ export function PopForm({
           </div>
         </div>
 
+        <div className="flex flex-col gap-2 text-sm font-semibold">
+          <span>temp</span>
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+            {POP_TEMP_OPTIONS.map((opt) => {
+              const selected = temp === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setTemp((prev) => (prev === opt.value ? null : opt.value))}
+                  className="flex flex-col items-center gap-1"
+                  aria-pressed={selected}
+                  aria-label={opt.label}
+                  title={opt.label}
+                >
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-lg transition ${
+                      selected
+                        ? "border-pink bg-pink-soft shadow-sm"
+                        : "border-pink-soft/80 bg-white hover:bg-pink-soft/30"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <span className={opt.value === "chilled" ? "translate-x-[0.5px] translate-y-[1px]" : undefined}>
+                      {opt.emoji}
+                    </span>
+                  </span>
+                  <span className={`text-[10px] font-bold leading-none ${selected ? "text-pink-dark" : "text-muted"}`}>
+                    {opt.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {type === "Fountain" && (
           <div className="flex flex-col gap-1 text-sm font-semibold" ref={spotBoxRef}>
             <span>where&apos;d you get it?</span>
@@ -978,7 +1017,7 @@ export function PopForm({
         </label>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">photo (optional)</span>
+          <span className="text-sm font-semibold">photo</span>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

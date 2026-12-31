@@ -1,5 +1,20 @@
 export type PopType = "Can" | "Fountain" | "Glass Bottle" | "Plastic Bottle";
 
+export type PopTemp = "warm" | "room" | "cool" | "chilled" | "frozen";
+
+export const POP_TEMP_OPTIONS: { value: PopTemp; emoji: string; label: string }[] = [
+  { value: "warm", emoji: "🌡️", label: "warm" },
+  { value: "room", emoji: "🌤️", label: "room" },
+  { value: "cool", emoji: "🍃", label: "cool" },
+  { value: "chilled", emoji: "❄️", label: "chilled" },
+  { value: "frozen", emoji: "🧊", label: "frozen" },
+];
+
+export function popTempEmoji(temp: string | null | undefined): string | null {
+  if (!temp) return null;
+  return POP_TEMP_OPTIONS.find((o) => o.value === temp)?.emoji ?? null;
+}
+
 export type AvatarType =
   | "can"
   | "fountain"
@@ -78,6 +93,7 @@ export type PopLog = {
   crispy: number;
   syrup: number;
   hit: number;
+  temp: PopTemp | null;
   image_url: string | null;
   notes: string | null;
   is_backfill: boolean;
