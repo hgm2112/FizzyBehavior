@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { getMySquad, getSquadPopLogs, getMyPopLogs } from "@/lib/data";
 import { PopForm } from "@/components/pop-log/pop-form";
 import { PopFeed } from "@/components/pop-log/pop-feed";
+import { BackfillLink } from "@/components/pop-log/backfill-link";
 import { DailyPopCheck } from "@/components/daily-pop-check";
 import { MonthlyWrapEntry } from "@/components/monthly-wrap-entry";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
@@ -87,7 +88,10 @@ export default async function HomePage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-        <PopForm userId={profile.id} />
+        <div className="flex flex-col gap-2">
+          <PopForm userId={profile.id} />
+          <BackfillLink userId={profile.id} />
+        </div>
 
         <PopFeed
           logs={logs}
