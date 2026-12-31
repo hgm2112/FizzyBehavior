@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { BADGES, computeBadgeCounts, diffBadgeAwards } from "@/lib/badges";
 import { isHomeLocation } from "@/lib/utils";
 import type { PopLog } from "@/lib/types";
+import { PopTypeSticker } from "@/components/collection/pop-type-sticker";
 
 type FlavorOption = {
   id: string;
@@ -320,7 +321,7 @@ export function PopForm({
     setPending(true);
     try {
       const form = new FormData(e.currentTarget);
-      const typeVal = String(form.get("type") || "").trim();
+      const typeVal = type;
       const crispyVal = Number(form.get("crispy"));
       const syrupVal = Number(form.get("syrup"));
       const hitVal = Number(form.get("hit"));
@@ -695,28 +696,57 @@ export function PopForm({
           <p className="text-xs font-normal text-muted">pick from the list so stats stay clean.</p>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          type
-          <select
-            name="type"
-            value={type}
-            onChange={(e) => {
-              const next = e.target.value;
-              setType(next);
-              if (next !== "Fountain") {
-                setSelectedSpot(null);
-                setSpotQuery("");
-                setSpotOpen(false);
-              }
-            }}
-            className="rounded-2xl border border-card-border bg-background px-4 py-3 outline-none focus:border-pink"
-          >
-            <option value="Can">Can 🥫</option>
-            <option value="Fountain">Fountain ⛲</option>
-            <option value="Glass Bottle">Glass Bottle 🍾</option>
-            <option value="Plastic Bottle">Plastic Bottle 🧴</option>
-          </select>
-        </label>
+        <div className="flex flex-col gap-2 text-sm font-semibold">
+          <span>type</span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {([
+              { value: "Can", label: "can" },
+              { value: "Fountain", label: "fountain" },
+              { value: "Glass Bottle", label: "glass" },
+              { value: "Plastic Bottle", label: "plastic" },
+            ] as const).map((opt) => {
+              const selected = type === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setType(opt.value);
+                    if (opt.value !== "Fountain") {
+                      setSelectedSpot(null);
+                      setSpotQuery("");
+                      setSpotOpen(false);
+                    }
+                  }}
+                  className={`relative flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2 transition ${
+                    selected
+                      ? "border-pink bg-pink-soft shadow-sm"
+                      : "border-card-border bg-background hover:bg-pink-soft/30"
+                  }`}
+                  aria-pressed={selected}
+                  aria-label={opt.value.toLowerCase()}
+                >
+                  {selected && (
+                    <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-pink text-[9px] font-extrabold text-white">
+                      ✓
+                    </span>
+                  )}
+                  <div className="flex h-12 w-10 items-center justify-center">
+                    <PopTypeSticker
+                      type={opt.value}
+                      color={selected ? "#F07FA5" : "#DCC8D0"}
+                      className="h-full w-auto"
+                      title={opt.label}
+                    />
+                  </div>
+                  <span className={`text-[10px] font-bold leading-none ${selected ? "text-pink-dark" : "text-muted"}`}>
+                    {opt.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {type === "Fountain" && (
           <div className="flex flex-col gap-1 text-sm font-semibold" ref={spotBoxRef}>
