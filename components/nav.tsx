@@ -8,10 +8,17 @@ import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/avatar";
 import type { AvatarConfig } from "@/lib/types";
 
-const links = [
-  { href: "/home", label: "home", emoji: "🏠" },
-  { href: "/stats", label: "stats", emoji: "📊" },
-  { href: "/squad", label: "squad", emoji: "💞" },
+type NavLink = {
+  href: string;
+  label: string;
+  emoji?: string;
+  icon?: string;
+};
+
+const links: NavLink[] = [
+  { href: "/home", label: "home", icon: "/iconhome.svg" },
+  { href: "/stats", label: "stats", icon: "/iconstats.svg" },
+  { href: "/squad", label: "squad", icon: "/iconsquad.svg" },
 ];
 
 export function Nav({
@@ -76,7 +83,11 @@ export function Nav({
                       : "text-muted hover:bg-pink-soft/60"
                   }`}
                 >
-                  <span className="mr-1">{l.emoji}</span>
+                  {l.icon ? (
+                    <Image src={l.icon} alt="" width={20} height={20} className="mr-1 h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <span className="mr-1">{l.emoji}</span>
+                  )}
                   {l.label}
                 </Link>
               );
@@ -143,7 +154,11 @@ export function MobileTabBar() {
                 active ? "bg-pink-soft text-pink-dark" : "text-muted"
               }`}
             >
-              <span className="text-lg leading-none">{l.emoji}</span>
+              {l.icon ? (
+                <Image src={l.icon} alt="" width={24} height={24} className="h-6 w-6" aria-hidden="true" />
+              ) : (
+                <span className="text-lg leading-none">{l.emoji}</span>
+              )}
               <span>{l.label}</span>
             </Link>
           );
