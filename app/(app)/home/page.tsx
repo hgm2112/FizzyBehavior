@@ -3,10 +3,9 @@ import { getMySquad, getSquadPopLogs, getMyPopLogs } from "@/lib/data";
 import { PopForm } from "@/components/pop-log/pop-form";
 import { PopFeed } from "@/components/pop-log/pop-feed";
 import { BackfillLink } from "@/components/pop-log/backfill-link";
-import { DailyPopCheck } from "@/components/daily-pop-check";
 import { MonthlyWrapEntry } from "@/components/monthly-wrap-entry";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
-import { dailyIntakeColor, isSameLocalDay } from "@/lib/utils";
+import { TodayPopSection } from "@/components/today-pop-section";
 import type { PopLog, Profile, SquadMember } from "@/lib/types";
 
 export const instant = false;
@@ -48,43 +47,18 @@ export default async function HomePage() {
   }
 
   const { profile, squadId, members, logs } = data;
-  const today = new Date();
-  const todayLogs = logs.filter((l) => isSameLocalDay(l.drank_at, today));
-  const myTodayCount = todayLogs.filter((l) => l.user_id === profile.id).length;
-
-  const memberToday = members
-    .filter((m) => m.user_id !== profile.id)
-    .map((m) => {
-      const count = todayLogs.filter((l) => l.user_id === m.user_id).length;
-      return { ...m, count, color: dailyIntakeColor(count) };
-    });
 
   return (
     <div className="flex flex-col gap-6">
       <RealtimeRefresh squadId={squadId} userId={profile.id} />
       <div>
         <MonthlyWrapEntry displayName={profile.display_name} userId={profile.id} logs={logs} />
-        <DailyPopCheck count={myTodayCount} />
-
-        {squadId && memberToday.length > 0 && (
-          <div className="mt-4 rounded-3xl border border-card-border bg-card px-4 py-3 shadow-sm">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">
-              squad today
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {memberToday.map((m) => (
-                <div
-                  key={m.user_id}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ${m.color.classes}`}
-                >
-                  <span>{m.color.emoji}</span>
-                  <span>{m.profiles.display_name}</span>
-                  <span className="font-extrabold">{m.count}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <TodayPopSection
+          logs={logs}
+          members={members}
+          profileId={profile.id}
+          showSquad={!!squadId}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
