@@ -64,7 +64,7 @@ function clearCommentPref(popId: string) {
 
 function Pill({ emoji, label, value }: { emoji: string; label: string; value: number }) {
   return (
-    <span className="whitespace-nowrap rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">
+    <span className="whitespace-nowrap rounded-full bg-pink-soft px-1.5 py-0.5 text-[10px] font-bold text-pink-dark sm:px-2 sm:py-1 sm:text-[11px]">
       <span className="sm:hidden">{emoji} {value}</span>
       <span className="hidden sm:inline">{emoji} {label} {value}/10</span>
     </span>
@@ -216,12 +216,12 @@ export function PopCard({
               </p>
             </div>
 
-            <div className="mt-2 flex flex-nowrap gap-1.5 overflow-hidden">
+            <div className="mt-2 flex flex-nowrap gap-1 overflow-hidden sm:gap-1.5">
               <Pill emoji="✨" label="crispy" value={pop.crispy} />
               <Pill emoji="🍭" label="syrup" value={pop.syrup} />
               <Pill emoji="💥" label="hit" value={pop.hit} />
               {tempEmoji && (
-                <span className="whitespace-nowrap rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">
+                <span className="whitespace-nowrap rounded-full bg-pink-soft px-1.5 py-0.5 text-[10px] font-bold text-pink-dark sm:px-2 sm:py-1 sm:text-[11px]">
                   {tempEmoji}
                 </span>
               )}
@@ -408,12 +408,12 @@ export function PopCard({
               {pop.location && !isHomeLocation(pop.location) ? ` · ${pop.location.toLowerCase()}` : ""} · {formatDay(pop.drank_at)} · {formatTime(pop.drank_at)}
             </p>
 
-            <div className="mt-2 flex flex-nowrap gap-1.5 overflow-hidden">
+            <div className="mt-2 flex flex-nowrap gap-1 overflow-hidden sm:gap-1.5">
               <Pill emoji="✨" label="crispy" value={pop.crispy} />
               <Pill emoji="🍭" label="syrup" value={pop.syrup} />
               <Pill emoji="💥" label="hit" value={pop.hit} />
               {tempEmoji && (
-                <span className="whitespace-nowrap rounded-full bg-pink-soft px-2 py-1 text-[11px] font-bold text-pink-dark">
+                <span className="whitespace-nowrap rounded-full bg-pink-soft px-1.5 py-0.5 text-[10px] font-bold text-pink-dark sm:px-2 sm:py-1 sm:text-[11px]">
                   {tempEmoji}
                 </span>
               )}
