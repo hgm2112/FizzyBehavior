@@ -4,6 +4,26 @@ Rolling journal of dev sessions — newest at top. Add an entry when wrapping
 up and commit it with the session's work; git history is the source of truth
 for "what changed", this is for "what's true now / what's next".
 
+
+## 2027-01-01 — comments, temp tags, exports, nav icons, fixes
+
+**Shipped / changed**
+- Squad feed comments: visible by default, per-pop collapse memory (auto-opens on new comment), hidden empty comment box, relative timestamps, live refresh for comments/likes, and fixed server feed loading so comments/likes don’t get silently dropped.
+- Pop temp tag: optional temp selector on log/edit (warm/room/cool/chilled/frozen, defaults to chilled), shown on cards/history, with 3 temp badges (`brain freeze`, `room temp rebel`, `perfect chill` every 15 chilled).
+- Exports: CSV export now includes temp/edition/notes and added separate badges + collection CSV exports (collection includes first collected date).
+- UI/polish: custom home/stats/squad nav SVG icons, tappable squad-today pills to member page, pop card location/date layout tweak, smaller rating pills, tighter log-form spacing, and settings copy update.
+
+**Verified**
+- `npm run lint` and `npx tsc --noEmit` passed during work (spot checks per change).
+- `npm run build` not rerun in this session.
+
+**Durable notes / decisions**
+- Comment/like live updates rely on Supabase realtime publication for `pop_comments` and `pop_likes` (migration added).
+- Pop temp is stored as `pop_logs.temp` (`warm|room|cool|chilled|frozen`); it does not affect crispy/syrup/hit or badge math except the temp badges.
+
+**Open / next**
+- Confirm Supabase has migrations `20261231000012_pop_temp.sql` and `20261231000013_realtime_comments_likes.sql` run (temp migration was run; realtime migration was run per chat).
+- Manual mobile smoke test: comment live updates (two devices), temp picker/save/edit, export buttons, and nav icons.
 ## 2026-12-31 — feed/social, pop editing, ratings, squad cards, polish
 
 **Shipped / changed**
